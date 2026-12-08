@@ -57,3 +57,10 @@ footer { color: var(--muted); font-size: 13px; padding: 10px 20px 40px; }
   .grid2 { grid-template-columns: 1fr; }
   .mini-kpis { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* dotted world-map background */
+.gridmap { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+body > nav, body > header, body > main, body > footer { position: relative; z-index: 1; }
+body { background: radial-gradient(1200px 700px at 58% 35%, #111a24 0%, var(--bg) 60%) fixed, var(--bg); }
+.card, .kpi, .steps > div, .plan, .hero-card { background: rgba(21, 27, 35, 0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+body.map-dim .card, body.map-dim .kpi { background: rgba(21, 27, 35, 0.93); }

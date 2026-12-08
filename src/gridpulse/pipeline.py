@@ -305,9 +305,17 @@ def write_market_index(settings: Settings) -> Path:
         ms = settings.for_market(zone)
         fc_path = ms.path(ms.model.dir) / "latest_forecast.json"
         fc = json.loads(fc_path.read_text()) if fc_path.exists() else None
-        items.append({"zone": zone, "name": ms.market.name, "timezone": ms.market.timezone,
-                      "available": (ms.path(ms.data.web_dir) / "site.json").exists(),
-                      "market_day": fc["market_day"] if fc else None})
+        item = {"zone": zone, "name": ms.market.name, "timezone": ms.market.timezone,
+                "available": (ms.path(ms.data.web_dir) / "site.json").exists(),
+                "market_day": fc["market_day"] if fc else None}
+        if fc:
+            p50 = [h["p50"] for h in fc["hours"]]
+            cheapest = fc["hours"][p50.index(min(p50))]["time"]
+            item.update(avg_p50=round(sum(p50) / len(p50), 1), min_p50=round(min(p50), 1),
+                        max_p50=round(max(p50), 1),
+                        cheapest_hour=pd.Timestamp(cheapest).tz_convert(ms.market.timezone)
+                        .strftime("%H:%M"))
+        items.append(item)
     path = web / "markets.json"
     path.write_text(json.dumps({"default": settings.default_market, "markets": items},
                                indent=2))

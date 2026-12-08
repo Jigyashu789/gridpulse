@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="landing.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
 <script src="markets.js" defer></script>
+<script src="worldmap.js" defer></script>
+<script src="europe-map.js" defer></script>
 <script src="landing.js" defer></script>
 </head>
 <body>
@@ -29,6 +31,8 @@
   </div>
   <div class="hero-card">
     <div class="hc-h"><select id="market" aria-label="Market"></select> <span>tomorrow</span> <span id="hDay"></span></div>
+    <div class="eu-wrap"><canvas id="euMap" aria-label="Map of the five markets with tomorrow's average forecast price"></canvas>
+      <div class="eu-legend"><span class="ramp"></span><span>cheaper</span><span class="sp"></span><span>pricier</span><span class="sp"></span><span>avg forecast, tomorrow · click a market</span></div></div>
     <div class="hc-row"><span>Cheapest hour</span><b id="hCheap">–</b></div>
     <div class="hc-row"><span>Most expensive</span><b id="hDear">–</b></div>
     <div class="hc-row"><span>Spread</span><b id="hSpread">–</b></div>

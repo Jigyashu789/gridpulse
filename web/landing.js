@@ -99,12 +99,21 @@ async function main() {
   leadForm();
   let current = null;
   ["rVans", "rKwh", "rKw", "rIn", "rOut"].forEach((id) => $(id).addEventListener("input", () => current && roi(current)));
-  await window.GPMarkets.bind($("market"), async (zone) => {
+  let eu = null;
+  if (window.EuropeMap && $("euMap")) {
+    eu = window.EuropeMap.mount($("euMap"), { active: "DE-LU", onSelect: (zone) => {
+      const sel = $("market");
+      if (sel.value !== zone) { sel.value = zone; sel.dispatchEvent(new Event("change")); }
+    } });
+  }
+  const idx = await window.GPMarkets.bind($("market"), async (zone) => {
+    if (eu) eu.setActive(zone);
     try {
       const d = await window.GPMarkets.site(zone);
       TZ = d.timezone || TZ; current = d;
       hero(d); proof(d); roi(d);
     } catch (e) { console.warn("site data unavailable", e); }
   });
+  if (eu && idx) eu.setMarkets(idx.markets);
 }
 document.addEventListener("DOMContentLoaded", main);

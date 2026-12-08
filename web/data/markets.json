@@ -6,35 +6,55 @@
       "name": "Germany\u2013Luxembourg",
       "timezone": "Europe/Berlin",
       "available": true,
-      "market_day": "2026-12-09"
+      "market_day": "2026-12-09",
+      "avg_p50": 233.9,
+      "min_p50": 155.7,
+      "max_p50": 309.2,
+      "cheapest_hour": "05:00"
     },
     {
       "zone": "NL",
       "name": "Netherlands",
       "timezone": "Europe/Amsterdam",
       "available": true,
-      "market_day": "2026-12-09"
+      "market_day": "2026-12-09",
+      "avg_p50": 176.5,
+      "min_p50": 119.6,
+      "max_p50": 280.5,
+      "cheapest_hour": "04:00"
     },
     {
       "zone": "BE",
       "name": "Belgium",
       "timezone": "Europe/Brussels",
       "available": true,
-      "market_day": "2026-12-09"
+      "market_day": "2026-12-09",
+      "avg_p50": 204.5,
+      "min_p50": 121.7,
+      "max_p50": 310.2,
+      "cheapest_hour": "05:00"
     },
     {
       "zone": "AT",
       "name": "Austria",
       "timezone": "Europe/Vienna",
       "available": true,
-      "market_day": "2026-12-09"
+      "market_day": "2026-12-09",
+      "avg_p50": 331.9,
+      "min_p50": 211.3,
+      "max_p50": 401.2,
+      "cheapest_hour": "23:00"
     },
     {
       "zone": "FR",
       "name": "France",
       "timezone": "Europe/Paris",
       "available": true,
-      "market_day": "2026-12-09"
+      "market_day": "2026-12-09",
+      "avg_p50": 280.8,
+      "min_p50": 230.5,
+      "max_p50": 341.2,
+      "cheapest_hour": "03:00"
     }
   ]
 }

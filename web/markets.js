@@ -33,15 +33,18 @@ window.GPMarkets = (function () {
       `<option value="${m.zone}" ${m.available ? "" : "disabled"} ${m.zone === zone ? "selected" : ""}>${m.name}${m.available ? "" : " (coming soon)"}</option>`).join("");
     select.addEventListener("change", () => {
       store.set(select.value);
+      if (window.GridMap) window.GridMap.setMarket(select.value);
       const u = new URL(location.href); u.searchParams.set("market", select.value);
       history.replaceState(null, "", u);
       onChange(select.value);
     });
+    if (window.GridMap) window.GridMap.setMarket(zone);
     await onChange(zone);
     return idx;
   }
 
   async function site(zone) {
+    if (window.GridMap) window.GridMap.setMarket(zone);
     const r = await fetch(`data/${encodeURIComponent(zone)}/site.json`, { cache: "no-cache" });
     if (!r.ok) throw new Error(`no data for ${zone} (${r.status})`);
     return r.json();
