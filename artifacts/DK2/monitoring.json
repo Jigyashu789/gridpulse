@@ -1,10 +1,18 @@
 {
-  "evaluated_at": "2026-12-08T11:28:10.414246+00:00",
+  "evaluated_at": "2026-12-08T13:37:07.089659+00:00",
   "live": {
-    "status": "no_scored_forecasts"
+    "status": "ok",
+    "window_days": 7,
+    "hours": 24,
+    "mae": 84.508,
+    "coverage_p10_p90": 0.875,
+    "scored_total": 24,
+    "mae_naive": 71.781,
+    "skill_vs_naive": -0.177
   },
   "drift": {
-    "alert": false,
-    "reason": "insufficient data"
+    "alert": true,
+    "ratio": 1.76,
+    "reason": "live MAE 84.5 vs backtest 48.0 EUR/MWh"
   }
 }
