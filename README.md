@@ -10,7 +10,7 @@ every day after the day-ahead auction, retrains when the model is stale, publish
 next-day forecast, scores yesterday's forecast against actual prices and raises a drift alert
 when live error degrades.
 
-**Live dashboard:** _link added after deployment_
+**Live dashboard:** _VERCEL_URL_
 
 ## Why
 
@@ -34,8 +34,10 @@ flowchart LR
     FC --> BR[Briefing<br/>facts → optional LLM]
     FC --> LOG[Forecast log] --> MON[Live scoring + drift alert]
     M --> BT[Rolling-origin backtest]
-    OPT & BR & MON & BT --> UI[Streamlit dashboard · FastAPI]
-    GA[GitHub Actions cron] -.runs daily.-> ING
+    OPT & BR & MON & BT --> EX[site.json bundle] --> UI[Static dashboard on Vercel]
+    FC --> API[FastAPI]
+    GA[GitHub Actions cron] -.runs daily, commits data.-> ING
+    EX -.git push triggers redeploy.-> UI
 ```
 
 | Layer | Implementation |
@@ -43,12 +45,13 @@ flowchart LR
 | Data sources | Energy-Charts (Fraunhofer ISE) day-ahead prices and public net generation; Open-Meteo weather forecasts at 10 points weighted by role (wind, solar, demand) |
 | Ingestion | Per-endpoint throttling for the API rate limit, `Retry-After` handling, v1/v2 payload parsing, 15-minute → hourly resampling |
 | Features | Price lags 24/48/168 h, rolling stats shifted by 24 h, wind power index (v³ capped at rated speed), solar radiation, heating degrees, lagged generation mix, local-time calendar, German public holidays |
-| Model | `HistGradientBoostingRegressor` with quantile loss, one model per quantile, quantiles sorted to prevent crossing |
+| Model | `HistGradientBoostingRegressor` with quantile loss, one model per quantile. Prices are modelled relative to the trailing weekly level and volatility, z = (price − level) / scale, so the trees keep working through regime shifts |
+| Uncertainty | Conformalized quantile regression: the P10–P90 band is widened by a finite-sample-corrected quantile of out-of-band errors on the most recent 4 held-out weeks, retrained with the model |
 | Evaluation | Rolling-origin backtest with weekly retraining; MAE, RMSE, pinball loss and P10–P90 coverage against naive and weekday-aware seasonal-naive baselines |
 | Decision layer | Fractional-knapsack schedule for flexible loads, exhaustive window search for uninterrupted runs; optional risk-averse planning on P90 |
 | Monitoring | Every published forecast is logged and scored once actual prices arrive; alert when 7-day live MAE exceeds 1.5 × backtest MAE |
 | Briefing | Facts computed deterministically; an LLM (any OpenAI-compatible endpoint) only rephrases them, with a template fallback |
-| Serving | Streamlit dashboard and a FastAPI service (`/forecast`, `/schedule`, `/metrics`) |
+| Serving | Static dashboard on Vercel (Chart.js, scheduler re-implemented client-side) fed by a JSON bundle the pipeline commits; FastAPI service (`/forecast`, `/schedule`, `/metrics`); Streamlit app for local exploration |
 
 ### Leakage control
 
@@ -60,9 +63,28 @@ features by 48 hours, and weather enters as the forecast that was available at t
 
 ## Results
 
-The weekly backtest writes `reports/backtest.md`; numbers below come from that report.
+Rolling-origin backtest on real DE-LU data, 60 market days (1,440 hours) ending 8 Dec 2026,
+model retrained weekly on the trailing 365 days. The weekly workflow regenerates
+[`reports/backtest.md`](reports/backtest.md).
 
-_Filled in from the first backtest on live data._
+| | MAE (€/MWh) | RMSE | P10–P90 coverage |
+|---|---|---|---|
+| Naive: same hour yesterday | 55.4 | – | – |
+| Seasonal naive (weekday-aware) | 65.8 | – | – |
+| Quantile GBM, raw prices | 50.7 | 83.8 | 43.5% |
+| + level/volatility normalization | 42.7 | 71.8 | 53.3% |
+| **+ conformal calibration (deployed)** | **42.8** | **71.8** | **78.3%** (target 80%) |
+
+The test window falls in a sharp regime shift: monthly mean prices rose from about 105 €/MWh
+in summer 2026 to 237 €/MWh in November and over 300 €/MWh in early December. A tree model
+on raw prices cannot predict above the range it has seen, so it lagged the new level and its
+intervals collapsed. Normalising by the trailing level and volatility cut the error by 16%,
+and conformal calibration restored interval coverage close to nominal without hurting
+point accuracy.
+
+**Decision value** (4 MWh per day at up to 1 MW, scheduled on the forecast, paid at actual
+prices): €15,575 saved over 60 days against an 08:00-start routine (27.6%), capturing
+**90.4%** of the perfect-foresight saving. Scheduling on the naive forecast captures 79.5%.
 
 The decision metric is **savings capture**: of the saving a perfect-foresight scheduler would
 achieve versus an 08:00-start routine, what share does scheduling on the forecast capture when
@@ -75,6 +97,7 @@ pip install -e ".[all,dev]"
 gridpulse demo                      # synthetic market, no network needed
 gridpulse backfill && gridpulse daily   # live data
 gridpulse backtest
+python -m http.server -d web 8080      # static dashboard (after `gridpulse daily`)
 streamlit run app/streamlit_app.py
 uvicorn gridpulse.api.main:app
 pytest
@@ -100,9 +123,11 @@ src/gridpulse/
   optimize.py     load scheduler, cost and CO₂ accounting
   monitoring.py   live scoring and drift checks
   briefing.py     fact extraction and optional LLM rewrite
+  webexport.py    JSON bundle for the static dashboard
   pipeline.py     CLI: backfill · ingest · train · forecast · evaluate · backtest · daily
   api/            FastAPI service
-app/              Streamlit dashboard
+web/              static dashboard deployed on Vercel (data/site.json written by the pipeline)
+app/              Streamlit dashboard for local use
 .github/workflows CI and the scheduled data pipeline
 ```
 
@@ -112,8 +137,10 @@ app/              Streamlit dashboard
   intensity forecast would be more accurate.
 - Emission factors are production-based (no imports/exports accounting).
 - Prices are modelled hourly; the market clears in 15-minute products.
-- P10–P90 intervals from separate quantile models tend to be too narrow; conformal
-  calibration on backtest residuals is the next step.
+- Conformal calibration assumes the recent four weeks are representative; coverage can dip
+  right after an abrupt shift until the calibration window catches up.
+- Point accuracy is bounded by the weather forecast and by fuel-price shocks the model only
+  sees through lagged prices; gas and CO₂ futures would be the next features to add.
 
 ## Data and licences
 

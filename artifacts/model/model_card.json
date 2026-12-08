@@ -1,5 +1,5 @@
 {
-  "trained_at": "2026-12-08T05:22:46+00:00",
+  "trained_at": "2026-12-08T05:36:30+00:00",
   "n_train": 8712,
   "train_start": "2025-12-10 23:00:00+00:00",
   "train_end": "2026-12-08 22:00:00+00:00",
@@ -20,6 +20,7 @@
     "price_min_24",
     "price_std_24",
     "price_mean_168",
+    "price_std_168",
     "wind_speed_100m",
     "wind_power_index",
     "solar_radiation",
@@ -42,7 +43,29 @@
   "params": {
     "max_iter": 400,
     "learning_rate": 0.05,
-    "random_state": 42
+    "random_state": 42,
+    "normalize": true,
+    "conformal_q_hat": 0.2925
   },
-  "backtest": {}
+  "backtest": {
+    "days": 60,
+    "hours": 1440,
+    "mae_model": 42.8063,
+    "rmse_model": 71.8192,
+    "mae_naive24": 55.3785,
+    "mae_snaive": 65.7578,
+    "coverage_p10_p90": 0.7826,
+    "pinball_p10": 9.6053,
+    "pinball_p90": 13.8317,
+    "mean_price": 225.3342,
+    "skill_vs_best_naive": 0.227,
+    "decision": {
+      "job": "4.0 MWh/day at <= 1.0 MW",
+      "days": 60,
+      "saving_vs_routine_eur": 15575.117499999993,
+      "saving_vs_routine_pct": 27.59303355123692,
+      "savings_capture": 0.9036574934760913,
+      "savings_capture_naive": 0.7947794809505938
+    }
+  }
 }

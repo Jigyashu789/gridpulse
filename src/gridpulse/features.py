@@ -68,6 +68,7 @@ def build_features(hourly: pd.DataFrame, tz: str = "Europe/Berlin",
     feats["price_min_24"] = known.rolling(24, min_periods=12).min()
     feats["price_std_24"] = known.rolling(24, min_periods=12).std()
     feats["price_mean_168"] = known.rolling(168, min_periods=72).mean()
+    feats["price_std_168"] = known.rolling(168, min_periods=72).std()
     for col in WEATHER_COLS:
         if col in hourly:
             feats[col] = hourly[col]

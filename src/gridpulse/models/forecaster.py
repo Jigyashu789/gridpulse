@@ -44,9 +44,27 @@ class ModelCard:
     backtest: dict = field(default_factory=dict)
 
 
+LEVEL, SCALE = "price_mean_168", "price_std_168"
+MIN_SCALE = 5.0  # EUR/MWh
+
+
+def _price_like(col: str) -> bool:
+    return col.startswith("price_lag_") or col in ("price_mean_24", "price_max_24",
+                                                   "price_min_24")
+
+
 class PriceForecaster:
+    """Quantile GBMs. With `normalize`, prices are modelled relative to the trailing weekly
+    level and volatility (both known at forecast time): z = (price - level) / scale. Trees
+    cannot extrapolate beyond the training range, so this is what keeps the model usable
+    through regime shifts such as a doubling of the price level."""
+
     def __init__(self, quantiles=(0.1, 0.5, 0.9), max_iter: int = 400,
-                 learning_rate: float = 0.05, random_state: int = 42) -> None:
+                 learning_rate: float = 0.05, random_state: int = 42,
+                 normalize: bool = True, calibrate_hours: int = 24 * 28) -> None:
+        self.normalize = normalize
+        self.calibrate_hours = calibrate_hours
+        self.q_hat = 0.0  # conformal widening of the outer quantiles (model units)
         self.quantiles = tuple(sorted(quantiles))
         self.params = dict(max_iter=max_iter, learning_rate=learning_rate,
                            random_state=random_state)
@@ -54,11 +72,47 @@ class PriceForecaster:
         self.features: list[str] = []
         self.card: ModelCard | None = None
 
+    def _transform(self, X: pd.DataFrame):
+        if not (self.normalize and LEVEL in X and SCALE in X):
+            return X, None, None
+        level = X[LEVEL]
+        scale = X[SCALE].clip(lower=MIN_SCALE)
+        Xn = X.copy()
+        for c in X.columns:
+            if _price_like(c):
+                Xn[c] = (X[c] - level) / scale
+        if "price_std_24" in X:
+            Xn["price_std_24"] = X["price_std_24"] / scale
+        return Xn, level, scale
+
     def fit(self, X: pd.DataFrame, y: pd.Series) -> PriceForecaster:
         mask = y.notna()
+        if self.normalize and LEVEL in X and SCALE in X:
+            mask &= X[LEVEL].notna() & X[SCALE].notna()
+        else:
+            self.normalize = False
         X, y = X.loc[mask], y.loc[mask]
         self.features = list(X.columns)
-        cat_mask = [c in CATEGORICAL for c in self.features]
+        X, level, scale = self._transform(X)
+        if level is not None:
+            y = (y - level) / scale
+        self.q_hat = self._conformal(X, y)
+        self._fit_models(X, y)
+        self.card = ModelCard(
+            trained_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            n_train=int(len(y)),
+            train_start=str(X.index.min()),
+            train_end=str(X.index.max()),
+            features=self.features,
+            quantiles=list(self.quantiles),
+            params=self.params | {"normalize": self.normalize,
+                                   "conformal_q_hat": round(self.q_hat, 4)},
+        )
+        return self
+
+    def _fit_models(self, X: pd.DataFrame, y: pd.Series) -> None:
+        cat_mask = [c in CATEGORICAL for c in X.columns]
+        self.models = {}
         for q in self.quantiles:
             model = HistGradientBoostingRegressor(
                 loss="quantile", quantile=q, categorical_features=cat_mask,
@@ -67,20 +121,34 @@ class PriceForecaster:
             )
             model.fit(X, y)
             self.models[q] = model
-        self.card = ModelCard(
-            trained_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            n_train=int(len(y)),
-            train_start=str(X.index.min()),
-            train_end=str(X.index.max()),
-            features=self.features,
-            quantiles=list(self.quantiles),
-            params=self.params,
-        )
-        return self
+
+    def _conformal(self, X: pd.DataFrame, y: pd.Series) -> float:
+        """Conformalized quantile regression (Romano et al., 2019): fit on all but the most
+        recent `calibrate_hours`, score how far held-out prices fall outside the outer
+        quantiles, and widen the interval by the finite-sample-corrected quantile of those
+        scores so the nominal coverage holds on recent data."""
+        n_cal = self.calibrate_hours
+        if n_cal <= 0 or len(y) < 3 * n_cal or len(self.quantiles) < 2:
+            return 0.0
+        self._fit_models(X.iloc[:-n_cal], y.iloc[:-n_cal])
+        Xc, yc = X.iloc[-n_cal:], y.iloc[-n_cal:].to_numpy()
+        lo = self.models[self.quantiles[0]].predict(Xc)
+        hi = self.models[self.quantiles[-1]].predict(Xc)
+        scores = np.maximum(lo - yc, yc - hi)
+        target = self.quantiles[-1] - self.quantiles[0]
+        level = min(1.0, np.ceil((len(scores) + 1) * target) / len(scores))
+        return float(max(0.0, np.quantile(scores, level)))
 
     def predict(self, X: pd.DataFrame) -> pd.DataFrame:
         X = X.reindex(columns=self.features)
-        preds = np.column_stack([self.models[q].predict(X) for q in self.quantiles])
+        Xt, level, scale = self._transform(X)
+        preds = np.column_stack([self.models[q].predict(Xt) for q in self.quantiles])
+        preds[:, 0] -= self.q_hat
+        preds[:, -1] += self.q_hat
+        if level is not None:
+            lv = level.fillna(level.mean()).to_numpy()[:, None]
+            sc = scale.fillna(scale.mean()).to_numpy()[:, None]
+            preds = preds * sc + lv
         preds = np.sort(preds, axis=1)  # no crossing quantiles
         cols = [f"p{int(round(q * 100))}" for q in self.quantiles]
         return pd.DataFrame(preds, index=X.index, columns=cols)
@@ -89,7 +157,8 @@ class PriceForecaster:
         d = Path(directory)
         d.mkdir(parents=True, exist_ok=True)
         joblib.dump({"models": self.models, "features": self.features,
-                     "quantiles": self.quantiles, "params": self.params}, d / "model.joblib")
+                     "quantiles": self.quantiles, "params": self.params,
+                     "normalize": self.normalize, "q_hat": self.q_hat}, d / "model.joblib")
         if self.card:
             (d / "model_card.json").write_text(json.dumps(asdict(self.card), indent=2))
 
@@ -99,6 +168,8 @@ class PriceForecaster:
         blob = joblib.load(d / "model.joblib")
         obj = cls(quantiles=blob["quantiles"], **{k: v for k, v in blob["params"].items()})
         obj.models, obj.features = blob["models"], blob["features"]
+        obj.normalize = blob.get("normalize", False)
+        obj.q_hat = blob.get("q_hat", 0.0)
         card = d / "model_card.json"
         if card.exists():
             obj.card = ModelCard(**json.loads(card.read_text()))

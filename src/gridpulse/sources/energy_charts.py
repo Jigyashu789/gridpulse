@@ -106,6 +106,8 @@ def canonical_generation(frame: pd.DataFrame) -> pd.DataFrame:
     out: dict[str, pd.Series] = {}
     for col in frame.columns:
         name = re.sub(r"[_\-]+", " ", str(col)).lower().strip()
+        if "consumption" in name:  # pumped-storage pumping is load, not generation
+            continue
         for canon, pattern in _CANON:
             if re.search(pattern, name):
                 prev = out.get(canon)

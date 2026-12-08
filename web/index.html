@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridPulse — day-ahead power prices &amp; load scheduling</title>
+<meta name="description" content="Probabilistic day-ahead electricity price forecasts for Germany (DE-LU) and cost-optimal scheduling of flexible loads, updated daily.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="wrap">
+  <div class="brand"><span class="bolt">⚡</span> GridPulse</div>
+  <p class="tag">Day-ahead electricity prices for <b id="zone">DE-LU</b> — forecast, uncertainty, and what it means for a flexible load.</p>
+  <p class="meta" id="meta">Loading…</p>
+</header>
+
+<main class="wrap">
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Tomorrow's price forecast</h2>
+      <span class="legend"><i class="sw p50"></i>P50 <i class="sw band"></i>P10–P90 <i class="sw naive"></i>same hour yesterday</span>
+    </div>
+    <div class="chart tall"><canvas id="fcChart"></canvas></div>
+    <p class="brief" id="briefing"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>Load scheduler</h2><span class="hint">EV fleet charging, batch process, heat-pump buffer…</span></div>
+    <div class="controls">
+      <label>Energy needed <span><input type="number" id="energy" value="4" min="0.1" step="0.5"> MWh</span></label>
+      <label>Max power <span><input type="number" id="power" value="1" min="0.1" step="0.1"> MW</span></label>
+      <label>Window from <span><input type="number" id="from" value="0" min="0" max="23"> h</span></label>
+      <label>to <span><input type="number" id="to" value="24" min="1" max="24"> h</span></label>
+      <label class="tog"><input type="checkbox" id="contig"> one uninterrupted run</label>
+      <label class="tog"><input type="checkbox" id="risk"> plan on pessimistic P90</label>
+    </div>
+    <div class="result" id="schedResult"></div>
+    <div class="chart"><canvas id="schedChart"></canvas></div>
+    <p class="fine">Compared with running the same energy as one block from 08:00. Costs use the P50 forecast; CO₂ uses yesterday's hourly grid carbon intensity as a proxy.</p>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-h"><h2>Model performance</h2><span class="hint" id="btMeta"></span></div>
+      <div class="mini-kpis" id="btKpis"></div>
+      <div class="chart"><canvas id="btChart"></canvas></div>
+      <p class="fine" id="btDecision"></p>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Live monitoring</h2></div>
+      <div id="monitor"></div>
+      <div class="chart"><canvas id="liveChart"></canvas></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-h"><h2>Market, last 14 days</h2><span class="hint">price vs. wind + solar output</span></div>
+    <div class="chart tall"><canvas id="mktChart"></canvas></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Forecasts by quantile gradient boosting on lagged prices, weather forecasts and calendar features; retrained weekly and published daily after the day-ahead auction by a scheduled GitHub Actions pipeline.</p>
+  <p>Data: <a href="https://www.energy-charts.info" rel="noopener">Energy-Charts</a> (Fraunhofer ISE, CC BY 4.0) · <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> (CC BY 4.0) · <a href="https://github.com/Jigyashu789/gridpulse" rel="noopener">Source on GitHub</a></p>
+</footer>
+</body>
+</html>

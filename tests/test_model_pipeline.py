@@ -36,7 +36,8 @@ def test_pipeline_end_to_end_on_synthetic(tmp_path, monkeypatch):
     settings = load_settings()
     settings.model.max_iter = 80
     store = TimeSeriesStore(tmp_path / "data")
-    pipe = Pipeline(settings, store, tmp_path / "artifacts", tmp_path / "reports")
+    pipe = Pipeline(settings, store, tmp_path / "artifacts", tmp_path / "reports",
+                    tmp_path / "web")
     seed_synthetic(store, days=150)
     pipe.train()
     out = pipe.daily(ingest=False)
@@ -44,6 +45,9 @@ def test_pipeline_end_to_end_on_synthetic(tmp_path, monkeypatch):
     assert out["forecast_day"] == fc["market_day"] and len(fc["hours"]) in (23, 24, 25)
     assert fc["example_schedule"]["saving_eur"] >= 0
     assert store.read_log("forecast_log").shape[0] == len(fc["hours"])
+
+    site = json.loads((tmp_path / "web/site.json").read_text())
+    assert site["forecast"]["market_day"] == fc["market_day"] and site["market"]["time"]
 
     res = plan_job(forecast_frame(fc), "Europe/Berlin", 3, 1, 6, 22, True, False)
     assert res["summary"]["saving_eur"] >= 0

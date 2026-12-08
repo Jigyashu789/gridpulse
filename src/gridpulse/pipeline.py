@@ -35,11 +35,13 @@ logger = logging.getLogger("gridpulse")
 
 class Pipeline:
     def __init__(self, settings: Settings, store: TimeSeriesStore | None = None,
-                 artifacts: Path | None = None, reports: Path | None = None) -> None:
+                 artifacts: Path | None = None, reports: Path | None = None,
+                 web_dir: Path | None = None) -> None:
         self.s = settings
         self.store = store or TimeSeriesStore(settings.path(settings.data.dir))
         self.artifacts = artifacts or settings.path(settings.model.dir)
         self.reports = reports or settings.path("reports")
+        self.web_dir = web_dir or settings.path("web/data")
         self.artifacts.mkdir(parents=True, exist_ok=True)
         self.reports.mkdir(parents=True, exist_ok=True)
         self.tz = settings.market.timezone
@@ -202,6 +204,8 @@ class Pipeline:
             res.daily_decisions.round(2).to_csv(self.reports / "backtest_decisions.csv",
                                                 index=False)
         (self.reports / "backtest.md").write_text(render_backtest_md(payload))
+        if (self.artifacts / "latest_forecast.json").exists():
+            self.export_web()
         return payload
 
     def daily(self, ingest: bool = True) -> dict:
@@ -212,7 +216,19 @@ class Pipeline:
             self.train()
         fc = self.forecast()
         ev = self.evaluate()
+        self.export_web()
         return {"forecast_day": fc["market_day"], "monitoring": ev}
+
+    def export_web(self, out_dir: Path | None = None) -> Path:
+        """Bundle everything the static web dashboard needs into one JSON file."""
+        from gridpulse.webexport import build_site_payload
+
+        out = out_dir or self.web_dir
+        out.mkdir(parents=True, exist_ok=True)
+        payload = build_site_payload(self.store, self.artifacts, self.reports, self.s)
+        path = out / "site.json"
+        path.write_text(json.dumps(payload, separators=(",", ":"), default=str))
+        return path
 
 
 def render_backtest_md(p: dict) -> str:
@@ -276,7 +292,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "demo":
         root = settings.path("demo")
         store = TimeSeriesStore(root / "data")
-        pipe = Pipeline(settings, store, root / "artifacts", root / "reports")
+        pipe = Pipeline(settings, store, root / "artifacts", root / "reports", root / "web")
         seed_synthetic(store)
         pipe.train()
         result = pipe.daily(ingest=False)
