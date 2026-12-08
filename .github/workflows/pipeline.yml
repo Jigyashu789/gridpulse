@@ -9,6 +9,9 @@ on:
       command:
         description: "daily | backtest | backfill"
         default: daily
+      market:
+        description: "bidding zone or all"
+        default: all
 permissions:
   contents: write
 concurrency:
@@ -17,7 +20,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     env:
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
     steps:
@@ -27,15 +30,15 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e ".[llm]"
-      - name: Backfill history on first run
-        if: ${{ hashFiles('data/prices.csv.gz') == '' || github.event.inputs.command == 'backfill' }}
-        run: gridpulse backfill
+      - name: Backfill on request (new markets backfill automatically in `daily`)
+        if: ${{ github.event.inputs.command == 'backfill' }}
+        run: gridpulse backfill --market "${{ github.event.inputs.market || 'all' }}"
       - name: Weekly backtest
         if: ${{ github.event.schedule == '15 4 * * 1' || github.event.inputs.command == 'backtest' }}
-        run: gridpulse backtest
+        run: gridpulse backtest --market "${{ github.event.inputs.market || 'all' }}"
       - name: Ingest, train if stale, forecast, evaluate
         if: ${{ github.event.schedule != '15 4 * * 1' && github.event.inputs.command != 'backtest' }}
-        run: gridpulse daily
+        run: gridpulse daily --market "${{ github.event.inputs.market || 'all' }}"
       - name: Commit results
         run: |
           git config user.name "gridpulse-bot"

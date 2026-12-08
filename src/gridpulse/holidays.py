@@ -1,5 +1,5 @@
-"""German national public holidays (no external dependency). Holidays behave like Sundays:
-lower demand, lower prices."""
+"""National public holidays for the supported markets (no external dependency). Holidays
+behave like Sundays: lower demand, lower prices. Only nationwide holidays are included."""
 
 from __future__ import annotations
 
@@ -22,24 +22,43 @@ def easter_sunday(year: int) -> date:
     return date(year, month, day + 1)
 
 
-@lru_cache(maxsize=64)
-def german_holidays(year: int) -> frozenset[date]:
+# Offsets from Easter Sunday and fixed (month, day) dates per calendar.
+_EASTER = {
+    "DE": (-2, 1, 39, 50),          # Good Friday, Easter Monday, Ascension, Whit Monday
+    "NL": (-2, 1, 39, 50),          # Good Friday is widely observed in business
+    "BE": (1, 39, 50),
+    "AT": (1, 39, 50, 60),          # + Corpus Christi
+    "FR": (1, 39, 50),
+}
+_FIXED = {
+    "DE": ((1, 1), (5, 1), (10, 3), (12, 25), (12, 26)),
+    "NL": ((1, 1), (4, 27), (12, 25), (12, 26)),            # King's Day
+    "BE": ((1, 1), (5, 1), (7, 21), (8, 15), (11, 1), (11, 11), (12, 25)),
+    "AT": ((1, 1), (1, 6), (5, 1), (8, 15), (10, 26), (11, 1), (12, 8), (12, 25), (12, 26)),
+    "FR": ((1, 1), (5, 1), (5, 8), (7, 14), (8, 15), (11, 1), (11, 11), (12, 25)),
+}
+CALENDARS = tuple(_FIXED)
+
+
+@lru_cache(maxsize=256)
+def national_holidays(year: int, calendar: str = "DE") -> frozenset[date]:
+    cal = calendar.upper()
+    if cal not in _FIXED:
+        return frozenset()
     easter = easter_sunday(year)
-    days = {
-        date(year, 1, 1),  # New Year
-        easter - timedelta(days=2),  # Good Friday
-        easter + timedelta(days=1),  # Easter Monday
-        date(year, 5, 1),  # Labour Day
-        easter + timedelta(days=39),  # Ascension
-        easter + timedelta(days=50),  # Whit Monday
-        date(year, 10, 3),  # German Unity Day
-        date(year, 12, 25),
-        date(year, 12, 26),
-    }
+    days = {easter + timedelta(days=o) for o in _EASTER[cal]}
+    days |= {date(year, m, d) for m, d in _FIXED[cal]}
+    if cal == "NL" and date(year, 4, 27).weekday() == 6:  # King's Day moves to Saturday
+        days.discard(date(year, 4, 27))
+        days.add(date(year, 4, 26))
+    if cal == "NL" and year % 5 == 0:  # Liberation Day is a day off every fifth year
+        days.add(date(year, 5, 5))
     return frozenset(days)
 
 
+def german_holidays(year: int) -> frozenset[date]:
+    return national_holidays(year, "DE")
+
+
 def is_holiday(d: date, calendar: str = "DE") -> bool:
-    if calendar.upper() != "DE":
-        return False
-    return d in german_holidays(d.year)
+    return d in national_holidays(d.year, calendar)

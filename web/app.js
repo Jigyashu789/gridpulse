@@ -221,7 +221,7 @@ function renderMarket(d) {
 
 async function main() {
   try {
-    const res = await fetch("data/site.json", { cache: "no-cache" });
+    const res = await fetch("data/DE-LU/site.json", { cache: "no-cache" });
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
     if (!d.forecast) throw new Error("no forecast yet");

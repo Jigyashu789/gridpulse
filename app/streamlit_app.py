@@ -22,10 +22,11 @@ from gridpulse.storage import TimeSeriesStore  # noqa: E402
 st.set_page_config(page_title="GridPulse — day-ahead power prices", page_icon="⚡",
                    layout="wide")
 
-settings = load_settings()
+_all = load_settings()
+settings = _all.for_market(st.sidebar.selectbox("Market", _all.zones))
 TZ = settings.market.timezone
 ARTIFACTS = settings.path(settings.model.dir)
-REPORTS = settings.path("reports")
+REPORTS = settings.path(settings.data.reports_dir)
 DATA = settings.path(settings.data.dir)
 
 # Fall back to the bundled synthetic demo if the live pipeline has not published yet.

@@ -19,6 +19,22 @@ def test_holidays():
     assert is_holiday(date(2026, 4, 6))       # Easter Monday
     assert is_holiday(date(2026, 10, 3))      # German Unity Day
     assert not is_holiday(date(2026, 10, 5))
+    assert is_holiday(date(2026, 7, 14), "FR") and not is_holiday(date(2026, 7, 14), "DE")
+    assert is_holiday(date(2026, 4, 27), "NL")        # King's Day
+    assert is_holiday(date(2026, 6, 4), "AT")         # Corpus Christi (Easter + 60)
+    assert is_holiday(date(2026, 7, 21), "BE")
+    assert not is_holiday(date(2026, 1, 1), "XX")
+
+
+def test_settings_scope_each_market():
+    from gridpulse.config import load_settings
+    s = load_settings()
+    assert {"DE-LU", "NL", "BE", "AT", "FR"} <= set(s.zones)
+    nl = s.for_market("NL")
+    assert nl.market.timezone == "Europe/Amsterdam" and nl.model.dir.endswith("/NL")
+    assert all(p.role in {"wind", "solar", "demand"} for p in nl.weather.points)
+    with pytest.raises(KeyError):
+        s.for_market("XX")
 
 
 def test_store_upsert_new_values_win(tmp_path):

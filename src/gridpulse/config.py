@@ -17,6 +17,7 @@ class MarketSettings(BaseModel):
     country: str = "de"
     timezone: str = "Europe/Berlin"
     holidays: str = "DE"
+    name: str = "Germany–Luxembourg"
 
 
 class WeatherPoint(BaseModel):
@@ -33,6 +34,15 @@ class WeatherSettings(BaseModel):
 class DataSettings(BaseModel):
     dir: str = "data"
     backfill_days: int = 400
+    generation_backfill_days: int = 400
+    reports_dir: str = "reports"
+    web_dir: str = "web/data"
+
+
+class MarketEntry(MarketSettings):
+    """One supported market: market settings plus the weather points that drive it."""
+
+    weather: list[WeatherPoint] = []
 
 
 class ModelSettings(BaseModel):
@@ -69,10 +79,34 @@ class Settings(BaseModel):
     backtest: BacktestSettings = BacktestSettings()
     monitoring: MonitoringSettings = MonitoringSettings()
     llm: LLMSettings = LLMSettings()
+    markets: list[MarketEntry] = []
+    default_market: str = "DE-LU"
 
     def path(self, value: str) -> Path:
         p = Path(value)
         return p if p.is_absolute() else PROJECT_ROOT / p
+
+    @property
+    def zones(self) -> list[str]:
+        return [m.bidding_zone for m in self.markets] or [self.market.bidding_zone]
+
+    def for_market(self, zone: str | None = None) -> Settings:
+        """Settings scoped to one market: its weather points and its own data, model, report
+        and web directories (``data/<zone>``, ``artifacts/<zone>``, ...)."""
+        zone = zone or self.default_market
+        entry = next((m for m in self.markets if m.bidding_zone == zone), None)
+        if entry is None:
+            if self.markets:
+                raise KeyError(f"Unknown market {zone!r}; configured: {self.zones}")
+            entry = MarketEntry(**self.market.model_dump(), weather=self.weather.points)
+        s = self.model_copy(deep=True)
+        s.market = MarketSettings(**entry.model_dump(exclude={"weather"}))
+        s.weather = WeatherSettings(points=entry.weather)
+        s.data.dir = f"{self.data.dir}/{zone}"
+        s.data.reports_dir = f"{self.data.reports_dir}/{zone}"
+        s.data.web_dir = f"{self.data.web_dir}/{zone}"
+        s.model.dir = f"{self.model.dir}/{zone}"
+        return s
 
 
 def _env_overrides(data: dict[str, Any], prefix: str = "GP_") -> dict[str, Any]:

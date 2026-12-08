@@ -1,28 +1,89 @@
-# GridPulse settings. Override any value with GP_<SECTION>__<KEY>, e.g. GP_MARKET__BIDDING_ZONE=FR
-market:
-  bidding_zone: DE-LU          # Energy-Charts bidding zone for day-ahead prices
-  country: de                  # Energy-Charts country code for generation / load
-  timezone: Europe/Berlin      # market day boundaries
-  holidays: DE                 # public-holiday calendar used as a feature
+# GridPulse settings. Override scalar values with GP_<SECTION>__<KEY>, e.g. GP_MODEL__MAX_ITER=200
+default_market: DE-LU
 
-# Weather points that drive the market: wind in the north / offshore, solar in the south,
-# temperature (heating/cooling demand) from population centres.
-weather:
-  points:
-    - {name: husum,     lat: 54.48, lon: 9.05,  role: wind}
-    - {name: emden,     lat: 53.37, lon: 7.21,  role: wind}
-    - {name: rostock,   lat: 54.09, lon: 12.10, role: wind}
-    - {name: northsea,  lat: 54.50, lon: 6.50,  role: wind}
-    - {name: munich,    lat: 48.14, lon: 11.58, role: solar}
-    - {name: stuttgart, lat: 48.78, lon: 9.18,  role: solar}
-    - {name: nuremberg, lat: 49.45, lon: 11.08, role: solar}
-    - {name: berlin,    lat: 52.52, lon: 13.41, role: demand}
-    - {name: frankfurt, lat: 50.11, lon: 8.68,  role: demand}
-    - {name: cologne,   lat: 50.94, lon: 6.96,  role: demand}
+# Supported day-ahead markets. Each has its own data, model, backtest and daily forecast.
+# Weather points: wind sites (coast / offshore), solar sites (sunniest regions) and population
+# centres for temperature-driven demand.
+markets:
+  - bidding_zone: DE-LU
+    name: Germany–Luxembourg
+    country: de
+    timezone: Europe/Berlin
+    holidays: DE
+    weather:
+      - {name: husum,     lat: 54.48, lon: 9.05,  role: wind}
+      - {name: emden,     lat: 53.37, lon: 7.21,  role: wind}
+      - {name: rostock,   lat: 54.09, lon: 12.10, role: wind}
+      - {name: northsea,  lat: 54.50, lon: 6.50,  role: wind}
+      - {name: munich,    lat: 48.14, lon: 11.58, role: solar}
+      - {name: stuttgart, lat: 48.78, lon: 9.18,  role: solar}
+      - {name: nuremberg, lat: 49.45, lon: 11.08, role: solar}
+      - {name: berlin,    lat: 52.52, lon: 13.41, role: demand}
+      - {name: frankfurt, lat: 50.11, lon: 8.68,  role: demand}
+      - {name: cologne,   lat: 50.94, lon: 6.96,  role: demand}
+  - bidding_zone: NL
+    name: Netherlands
+    country: nl
+    timezone: Europe/Amsterdam
+    holidays: NL
+    weather:
+      - {name: ijmuiden_offshore, lat: 52.60, lon: 4.20, role: wind}
+      - {name: eemshaven,  lat: 53.44, lon: 6.83, role: wind}
+      - {name: flevoland,  lat: 52.53, lon: 5.60, role: wind}
+      - {name: eindhoven,  lat: 51.44, lon: 5.48, role: solar}
+      - {name: zwolle,     lat: 52.51, lon: 6.09, role: solar}
+      - {name: amsterdam,  lat: 52.37, lon: 4.90, role: demand}
+      - {name: rotterdam,  lat: 51.92, lon: 4.48, role: demand}
+      - {name: utrecht,    lat: 52.09, lon: 5.12, role: demand}
+  - bidding_zone: BE
+    name: Belgium
+    country: be
+    timezone: Europe/Brussels
+    holidays: BE
+    weather:
+      - {name: belgian_offshore, lat: 51.60, lon: 2.90, role: wind}
+      - {name: ostend,     lat: 51.22, lon: 2.92, role: wind}
+      - {name: liege,      lat: 50.63, lon: 5.57, role: solar}
+      - {name: namur,      lat: 50.47, lon: 4.87, role: solar}
+      - {name: brussels,   lat: 50.85, lon: 4.35, role: demand}
+      - {name: antwerp,    lat: 51.22, lon: 4.40, role: demand}
+      - {name: ghent,      lat: 51.05, lon: 3.72, role: demand}
+  - bidding_zone: AT
+    name: Austria
+    country: at
+    timezone: Europe/Vienna
+    holidays: AT
+    weather:
+      - {name: parndorf,   lat: 47.99, lon: 16.86, role: wind}
+      - {name: weinviertel, lat: 48.55, lon: 16.40, role: wind}
+      - {name: graz,       lat: 47.07, lon: 15.44, role: solar}
+      - {name: linz,       lat: 48.31, lon: 14.29, role: solar}
+      - {name: vienna,     lat: 48.21, lon: 16.37, role: demand}
+      - {name: salzburg,   lat: 47.81, lon: 13.04, role: demand}
+      - {name: innsbruck,  lat: 47.27, lon: 11.39, role: demand}
+  - bidding_zone: FR
+    name: France
+    country: fr
+    timezone: Europe/Paris
+    holidays: FR
+    weather:
+      - {name: brittany,   lat: 48.20, lon: -3.00, role: wind}
+      - {name: hauts_de_france, lat: 50.30, lon: 2.80, role: wind}
+      - {name: saint_nazaire_offshore, lat: 47.10, lon: -2.60, role: wind}
+      - {name: occitanie,  lat: 43.60, lon: 2.00, role: wind}
+      - {name: toulouse,   lat: 43.60, lon: 1.44, role: solar}
+      - {name: marseille,  lat: 43.30, lon: 5.37, role: solar}
+      - {name: bordeaux,   lat: 44.84, lon: -0.58, role: solar}
+      - {name: paris,      lat: 48.86, lon: 2.35, role: demand}
+      - {name: lyon,       lat: 45.76, lon: 4.84, role: demand}
+      - {name: lille,      lat: 50.63, lon: 3.06, role: demand}
 
 data:
   dir: data
-  backfill_days: 400           # history fetched on first run
+  backfill_days: 400           # price + weather history fetched on first run
+  generation_backfill_days: 400
+  reports_dir: reports
+  web_dir: web/data
 
 model:
   dir: artifacts

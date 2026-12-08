@@ -50,6 +50,8 @@ def build_site_payload(store: TimeSeriesStore, artifacts: Path, reports: Path,
             carbon_proxy = [None if pd.isna(v) else round(float(v), 1)
                             for v in ci.reindex(idx)]
 
+    horizon = planning_horizon(prices, fc, settings.market.timezone) if fc else []
+
     backtest = _load(reports / "backtest.json")
     bt_series: dict = {}
     pred_path = reports / "backtest_predictions.csv.gz"
@@ -65,9 +67,27 @@ def build_site_payload(store: TimeSeriesStore, artifacts: Path, reports: Path,
         "timezone": settings.market.timezone,
         "forecast": fc,
         "carbon_proxy": carbon_proxy,
+        "market_name": settings.market.name,
+        "horizon": horizon,
         "market": market,
         "backtest": {"summary": backtest["summary"], "generated_at": backtest["generated_at"],
                      "series": bt_series} if backtest else None,
         "monitoring": _load(artifacts / "monitoring.json"),
         "live_accuracy": pd.read_csv(live).to_dict("list") if live.exists() else None,
     }
+
+
+def planning_horizon(prices: pd.DataFrame, fc: dict, tz: str) -> list[dict]:
+    """Hours a depot can plan over tonight: today's already-published day-ahead prices from
+    noon onwards (known) followed by the forecast for the next market day."""
+    fc_idx = pd.to_datetime([h["time"] for h in fc["hours"]], utc=True)
+    start = (fc_idx[0].tz_convert(tz) - pd.Timedelta(hours=12)).tz_convert("UTC")
+    rows: list[dict] = []
+    if not prices.empty:
+        known = prices["price"][(prices.index >= start) & (prices.index < fc_idx[0])].dropna()
+        rows += [{"time": t.isoformat(), "price": round(float(v), 2), "p10": None, "p90": None,
+                  "known": True} for t, v in known.items()]
+    for h in fc["hours"]:
+        rows.append({"time": h["time"], "price": h["p50"], "p10": h["p10"], "p90": h["p90"],
+                     "known": False})
+    return rows

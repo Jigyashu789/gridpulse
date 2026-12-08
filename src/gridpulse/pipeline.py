@@ -33,6 +33,9 @@ from gridpulse.storage import TimeSeriesStore
 logger = logging.getLogger("gridpulse")
 
 
+_EC_CLIENT = None
+
+
 class Pipeline:
     def __init__(self, settings: Settings, store: TimeSeriesStore | None = None,
                  artifacts: Path | None = None, reports: Path | None = None,
@@ -40,8 +43,8 @@ class Pipeline:
         self.s = settings
         self.store = store or TimeSeriesStore(settings.path(settings.data.dir))
         self.artifacts = artifacts or settings.path(settings.model.dir)
-        self.reports = reports or settings.path("reports")
-        self.web_dir = web_dir or settings.path("web/data")
+        self.reports = reports or settings.path(settings.data.reports_dir)
+        self.web_dir = web_dir or settings.path(settings.data.web_dir)
         self.artifacts.mkdir(parents=True, exist_ok=True)
         self.reports.mkdir(parents=True, exist_ok=True)
         self.tz = settings.market.timezone
@@ -51,7 +54,10 @@ class Pipeline:
         from gridpulse.sources.energy_charts import EnergyChartsClient
         from gridpulse.sources.open_meteo import OpenMeteoClient
 
-        return EnergyChartsClient(), OpenMeteoClient(self.s.weather.points)
+        global _EC_CLIENT
+        if _EC_CLIENT is None:  # one client per process so the API throttle spans markets
+            _EC_CLIENT = EnergyChartsClient()
+        return _EC_CLIENT, OpenMeteoClient(self.s.weather.points)
 
     def backfill(self, days: int | None = None) -> None:
         days = days or self.s.data.backfill_days
@@ -62,7 +68,9 @@ class Pipeline:
         yesterday = date.today() - timedelta(days=1)
         self.store.upsert("weather", om.historical_forecast(start, yesterday))
         try:
-            self.store.upsert("generation", ec.generation(self.s.market.country, start,
+            gen_start = date.today() - timedelta(days=min(days,
+                                                         self.s.data.generation_backfill_days))
+            self.store.upsert("generation", ec.generation(self.s.market.country, gen_start,
                                                           date.today(), chunk_days=31))
         except Exception as err:  # generation is optional; prices + weather are enough
             logger.warning("generation backfill failed: %s", err)
@@ -210,12 +218,17 @@ class Pipeline:
 
     def daily(self, ingest: bool = True) -> dict:
         if ingest:
+            if self.store.read("prices").empty:
+                logger.info("%s: no history yet, backfilling", self.s.market.bidding_zone)
+                self.backfill()
             self.ingest()
         age = self.model_age_days()
         if age is None or age > self.s.backtest.retrain_every_days:
             self.train()
         fc = self.forecast()
         ev = self.evaluate()
+        if not (self.reports / "backtest.json").exists():  # first run for this market
+            self.backtest()
         self.export_web()
         return {"forecast_day": fc["market_day"], "monitoring": ev}
 
@@ -279,32 +292,71 @@ def seed_synthetic(store: TimeSeriesStore, days: int = 240) -> None:
     store.upsert("generation", m[["carbon_intensity"]])
 
 
+def write_market_index(settings: Settings) -> Path:
+    """web/data/markets.json: the markets the site can show, with their latest forecast day."""
+    web = settings.path(settings.data.web_dir)
+    web.mkdir(parents=True, exist_ok=True)
+    items = []
+    for zone in settings.zones:
+        ms = settings.for_market(zone)
+        fc_path = ms.path(ms.model.dir) / "latest_forecast.json"
+        fc = json.loads(fc_path.read_text()) if fc_path.exists() else None
+        items.append({"zone": zone, "name": ms.market.name, "timezone": ms.market.timezone,
+                      "available": (ms.path(ms.data.web_dir) / "site.json").exists(),
+                      "market_day": fc["market_day"] if fc else None})
+    path = web / "markets.json"
+    path.write_text(json.dumps({"default": settings.default_market, "markets": items},
+                               indent=2))
+    return path
+
+
+COMMANDS = ["backfill", "ingest", "train", "forecast", "evaluate", "backtest", "daily",
+            "export", "demo"]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawTextHelpFormatter)
-    parser.add_argument("command", choices=["backfill", "ingest", "train", "forecast",
-                                            "evaluate", "backtest", "daily", "demo"])
+    parser.add_argument("command", choices=COMMANDS)
+    parser.add_argument("--market", default="all",
+                        help="bidding zone (e.g. DE-LU, NL) or 'all' (default)")
     parser.add_argument("--days", type=int, default=None, help="backfill days")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     settings = load_settings()
 
     if args.command == "demo":
+        ms = settings.for_market(None if args.market == "all" else args.market)
         root = settings.path("demo")
         store = TimeSeriesStore(root / "data")
-        pipe = Pipeline(settings, store, root / "artifacts", root / "reports", root / "web")
+        pipe = Pipeline(ms, store, root / "artifacts", root / "reports", root / "web")
         seed_synthetic(store)
         pipe.train()
         result = pipe.daily(ingest=False)
         print(json.dumps(result, indent=2, default=str))
         return 0
 
-    pipe = Pipeline(settings)
-    result = getattr(pipe, args.command)(**({"days": args.days} if args.command == "backfill"
-                                            else {}))
-    if isinstance(result, dict):
-        print(json.dumps(result, indent=2, default=str)[:4000])
-    return 0
+    zones = settings.zones if args.market == "all" else [args.market]
+    failures: dict[str, str] = {}
+    for zone in zones:
+        pipe = Pipeline(settings.for_market(zone))
+        try:
+            if args.command == "export":
+                result = str(pipe.export_web())
+            elif args.command == "backfill":
+                result = pipe.backfill(days=args.days)
+            else:
+                result = getattr(pipe, args.command)()
+        except Exception as err:  # one market failing must not stop the others
+            logger.exception("%s %s failed", zone, args.command)
+            failures[zone] = f"{type(err).__name__}: {err}"
+            continue
+        if isinstance(result, dict):
+            print(zone, json.dumps(result, indent=2, default=str)[:3000])
+    write_market_index(settings)
+    if failures:
+        print("FAILED:", json.dumps(failures, indent=2))
+    return 1 if len(failures) == len(zones) else 0
 
 
 if __name__ == "__main__":

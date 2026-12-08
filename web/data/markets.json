@@ -1,0 +1,40 @@
+{
+  "default": "DE-LU",
+  "markets": [
+    {
+      "zone": "DE-LU",
+      "name": "Germany\u2013Luxembourg",
+      "timezone": "Europe/Berlin",
+      "available": true,
+      "market_day": "2026-12-09"
+    },
+    {
+      "zone": "NL",
+      "name": "Netherlands",
+      "timezone": "Europe/Amsterdam",
+      "available": false,
+      "market_day": null
+    },
+    {
+      "zone": "BE",
+      "name": "Belgium",
+      "timezone": "Europe/Brussels",
+      "available": false,
+      "market_day": null
+    },
+    {
+      "zone": "AT",
+      "name": "Austria",
+      "timezone": "Europe/Vienna",
+      "available": false,
+      "market_day": null
+    },
+    {
+      "zone": "FR",
+      "name": "France",
+      "timezone": "Europe/Paris",
+      "available": false,
+      "market_day": null
+    }
+  ]
+}

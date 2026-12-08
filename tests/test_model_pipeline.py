@@ -33,7 +33,7 @@ def test_backtest_beats_naive(market):
 
 def test_pipeline_end_to_end_on_synthetic(tmp_path, monkeypatch):
     monkeypatch.delenv("LLM_API_KEY", raising=False)
-    settings = load_settings()
+    settings = load_settings().for_market("DE-LU")
     settings.model.max_iter = 80
     store = TimeSeriesStore(tmp_path / "data")
     pipe = Pipeline(settings, store, tmp_path / "artifacts", tmp_path / "reports",

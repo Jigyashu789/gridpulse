@@ -15,10 +15,11 @@ def test_api(tmp_path, monkeypatch):
          "p10": 1.0, "p50": float(10 + (h % 7)), "p90": 30.0, "naive": 12.0}
         for h in range(24)]}
     (tmp_path / "latest_forecast.json").write_text(json.dumps(fc))
-    monkeypatch.setattr(main, "ARTIFACTS", tmp_path)
-    monkeypatch.setattr(main, "REPORTS", tmp_path)
+    real = main._market
+    monkeypatch.setattr(main, "_market", lambda zone: (real(zone)[0], tmp_path, tmp_path))
     c = TestClient(main.app)
-    assert c.get("/health").json()["latest_forecast_day"] == "2026-12-09"
+    assert c.get("/health").json()["latest_forecast_day"]["DE-LU"] == "2026-12-09"
+    assert "NL" in c.get("/markets").json()
     r = c.post("/schedule", json={"energy_mwh": 3, "max_power_mw": 1})
     assert r.status_code == 200 and r.json()["saving_eur"] >= 0
     assert c.post("/schedule", json={"start_hour": 10, "end_hour": 5}).status_code == 422

@@ -12,9 +12,15 @@ from gridpulse import __version__
 from gridpulse.config import load_settings
 from gridpulse.dashboard import forecast_frame, load_json, plan_job
 
-settings = load_settings()
-ARTIFACTS = settings.path(settings.model.dir)
-REPORTS = settings.path("reports")
+SETTINGS = load_settings()
+
+
+def _market(zone: str | None):
+    try:
+        ms = SETTINGS.for_market(zone)
+    except KeyError as err:
+        raise HTTPException(404, str(err)) from err
+    return ms, ms.path(ms.model.dir), ms.path(ms.data.reports_dir)
 
 app = FastAPI(title="GridPulse", version=__version__,
               description="Day-ahead electricity price forecasts (P10/P50/P90) and "
@@ -30,8 +36,9 @@ class ScheduleRequest(BaseModel):
     risk_averse: bool = False
 
 
-def _forecast() -> dict:
-    fc = load_json(ARTIFACTS / "latest_forecast.json")
+def _forecast(zone: str | None) -> dict:
+    _, artifacts, _ = _market(zone)
+    fc = load_json(artifacts / "latest_forecast.json")
     if fc is None:
         raise HTTPException(503, "No forecast published yet")
     return fc
@@ -39,23 +46,31 @@ def _forecast() -> dict:
 
 @app.get("/health")
 def health() -> dict:
-    fc = load_json(ARTIFACTS / "latest_forecast.json")
-    return {"status": "ok", "version": __version__,
-            "latest_forecast_day": fc["market_day"] if fc else None}
+    days = {}
+    for zone in SETTINGS.zones:
+        fc = load_json(_market(zone)[1] / "latest_forecast.json")
+        days[zone] = fc["market_day"] if fc else None
+    return {"status": "ok", "version": __version__, "latest_forecast_day": days}
+
+
+@app.get("/markets")
+def markets() -> list[str]:
+    return SETTINGS.zones
 
 
 @app.get("/forecast")
-def forecast() -> dict:
-    return _forecast()
+def forecast(market: str | None = None) -> dict:
+    return _forecast(market)
 
 
 @app.post("/schedule")
-def schedule(req: ScheduleRequest) -> dict:
+def schedule(req: ScheduleRequest, market: str | None = None) -> dict:
     if req.end_hour <= req.start_hour:
         raise HTTPException(422, "end_hour must be after start_hour")
-    fc = forecast_frame(_forecast())
+    ms = _market(market)[0]
+    fc = forecast_frame(_forecast(market))
     try:
-        res = plan_job(fc, settings.market.timezone, req.energy_mwh, req.max_power_mw,
+        res = plan_job(fc, ms.market.timezone, req.energy_mwh, req.max_power_mw,
                        req.start_hour, req.end_hour, req.contiguous, req.risk_averse)
     except ValueError as err:
         raise HTTPException(422, str(err)) from err
@@ -63,6 +78,7 @@ def schedule(req: ScheduleRequest) -> dict:
 
 
 @app.get("/metrics")
-def metrics() -> dict:
-    return {"backtest": (load_json(REPORTS / "backtest.json") or {}).get("summary"),
-            "monitoring": load_json(ARTIFACTS / "monitoring.json")}
+def metrics(market: str | None = None) -> dict:
+    _, artifacts, reports = _market(market)
+    return {"backtest": (load_json(reports / "backtest.json") or {}).get("summary"),
+            "monitoring": load_json(artifacts / "monitoring.json")}

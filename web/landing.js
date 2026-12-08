@@ -98,7 +98,7 @@ function leadForm() {
 async function main() {
   leadForm();
   try {
-    const d = await (await fetch("data/site.json", { cache: "no-cache" })).json();
+    const d = await (await fetch("data/DE-LU/site.json", { cache: "no-cache" })).json();
     TZ = d.timezone || TZ;
     hero(d); proof(d); roi(d);
     ["rVans", "rKwh", "rKw", "rIn", "rOut"].forEach((id) => $(id).addEventListener("input", () => roi(d)));
