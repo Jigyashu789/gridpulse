@@ -24,6 +24,10 @@ def test_holidays():
     assert is_holiday(date(2026, 6, 4), "AT")         # Corpus Christi (Easter + 60)
     assert is_holiday(date(2026, 7, 21), "BE")
     assert not is_holiday(date(2026, 1, 1), "XX")
+    assert is_holiday(date(2026, 6, 19), "SE")         # Midsummer Eve 2026 (Friday)
+    assert is_holiday(date(2026, 5, 17), "NO") and is_holiday(date(2026, 8, 20), "HU")
+    assert is_holiday(date(2026, 6, 4), "PL")          # Corpus Christi
+    assert is_holiday(date(2026, 4, 2), "DK")          # Maundy Thursday
 
 
 def test_settings_scope_each_market():

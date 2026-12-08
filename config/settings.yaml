@@ -6,6 +6,10 @@ default_market: DE-LU
 # centres for temperature-driven demand.
 markets:
   - bidding_zone: DE-LU
+    country_name: Germany
+    hub: Berlin
+    hub_lat: 52.52
+    hub_lon: 13.4
     name: Germany–Luxembourg
     country: de
     timezone: Europe/Berlin
@@ -22,6 +26,10 @@ markets:
       - {name: frankfurt, lat: 50.11, lon: 8.68,  role: demand}
       - {name: cologne,   lat: 50.94, lon: 6.96,  role: demand}
   - bidding_zone: NL
+    country_name: Netherlands
+    hub: Amsterdam
+    hub_lat: 52.37
+    hub_lon: 4.9
     name: Netherlands
     country: nl
     timezone: Europe/Amsterdam
@@ -36,6 +44,10 @@ markets:
       - {name: rotterdam,  lat: 51.92, lon: 4.48, role: demand}
       - {name: utrecht,    lat: 52.09, lon: 5.12, role: demand}
   - bidding_zone: BE
+    country_name: Belgium
+    hub: Brussels
+    hub_lat: 50.85
+    hub_lon: 4.35
     name: Belgium
     country: be
     timezone: Europe/Brussels
@@ -49,6 +61,10 @@ markets:
       - {name: antwerp,    lat: 51.22, lon: 4.40, role: demand}
       - {name: ghent,      lat: 51.05, lon: 3.72, role: demand}
   - bidding_zone: AT
+    country_name: Austria
+    hub: Vienna
+    hub_lat: 48.21
+    hub_lon: 16.37
     name: Austria
     country: at
     timezone: Europe/Vienna
@@ -62,6 +78,10 @@ markets:
       - {name: salzburg,   lat: 47.81, lon: 13.04, role: demand}
       - {name: innsbruck,  lat: 47.27, lon: 11.39, role: demand}
   - bidding_zone: FR
+    country_name: France
+    hub: Paris
+    hub_lat: 48.86
+    hub_lon: 2.35
     name: France
     country: fr
     timezone: Europe/Paris
@@ -77,6 +97,168 @@ markets:
       - {name: paris,      lat: 48.86, lon: 2.35, role: demand}
       - {name: lyon,       lat: 45.76, lon: 4.84, role: demand}
       - {name: lille,      lat: 50.63, lon: 3.06, role: demand}
+  - bidding_zone: CH
+    name: Switzerland
+    country_name: Switzerland
+    country: ch
+    timezone: Europe/Zurich
+    holidays: CH
+    hub: Zurich
+    hub_lat: 47.37
+    hub_lon: 8.54
+    weather:
+      - {name: jura,       lat: 47.20, lon: 6.90,  role: wind}
+      - {name: lugano,     lat: 46.00, lon: 8.95,  role: solar}
+      - {name: sion,       lat: 46.23, lon: 7.36,  role: solar}
+      - {name: zurich,     lat: 47.37, lon: 8.54,  role: demand}
+      - {name: geneva,     lat: 46.20, lon: 6.14,  role: demand}
+      - {name: basel,      lat: 47.56, lon: 7.59,  role: demand}
+  - bidding_zone: CZ
+    name: Czechia
+    country_name: Czechia
+    country: cz
+    timezone: Europe/Prague
+    holidays: CZ
+    hub: Prague
+    hub_lat: 50.08
+    hub_lon: 14.44
+    weather:
+      - {name: ore_mountains, lat: 50.60, lon: 13.60, role: wind}
+      - {name: moravia_hills, lat: 49.60, lon: 17.30, role: wind}
+      - {name: brno,       lat: 49.20, lon: 16.61, role: solar}
+      - {name: budejovice, lat: 48.97, lon: 14.47, role: solar}
+      - {name: prague,     lat: 50.08, lon: 14.44, role: demand}
+      - {name: ostrava,    lat: 49.82, lon: 18.26, role: demand}
+  - bidding_zone: DK1
+    name: Denmark West (DK1)
+    country_name: Denmark
+    country: dk
+    timezone: Europe/Copenhagen
+    holidays: DK
+    hub: Aarhus
+    hub_lat: 56.16
+    hub_lon: 10.20
+    weather:
+      - {name: horns_rev,  lat: 55.55, lon: 7.80,  role: wind}
+      - {name: thyboron,   lat: 56.70, lon: 8.20,  role: wind}
+      - {name: ringkobing, lat: 56.10, lon: 8.20,  role: wind}
+      - {name: esbjerg,    lat: 55.47, lon: 8.45,  role: solar}
+      - {name: vejle,      lat: 55.71, lon: 9.53,  role: solar}
+      - {name: aarhus,     lat: 56.16, lon: 10.20, role: demand}
+      - {name: odense,     lat: 55.40, lon: 10.39, role: demand}
+      - {name: aalborg,    lat: 57.05, lon: 9.92,  role: demand}
+  - bidding_zone: DK2
+    name: Denmark East (DK2)
+    country_name: Denmark
+    country: dk
+    timezone: Europe/Copenhagen
+    holidays: DK
+    hub: Copenhagen
+    hub_lat: 55.68
+    hub_lon: 12.57
+    weather:
+      - {name: kriegers_flak, lat: 55.05, lon: 12.90, role: wind}
+      - {name: rodsand,    lat: 54.55, lon: 11.60, role: wind}
+      - {name: oresund,    lat: 55.80, lon: 12.80, role: wind}
+      - {name: lolland,    lat: 54.80, lon: 11.50, role: solar}
+      - {name: copenhagen, lat: 55.68, lon: 12.57, role: demand}
+      - {name: roskilde,   lat: 55.64, lon: 12.08, role: demand}
+  - bidding_zone: HU
+    name: Hungary
+    country_name: Hungary
+    country: hu
+    timezone: Europe/Budapest
+    holidays: HU
+    hub: Budapest
+    hub_lat: 47.50
+    hub_lon: 19.04
+    weather:
+      - {name: gyor,       lat: 47.87, lon: 17.27, role: wind}
+      - {name: szeged,     lat: 46.25, lon: 20.15, role: solar}
+      - {name: kecskemet,  lat: 46.90, lon: 19.69, role: solar}
+      - {name: debrecen,   lat: 47.53, lon: 21.63, role: solar}
+      - {name: budapest,   lat: 47.50, lon: 19.04, role: demand}
+  - bidding_zone: IT-North
+    name: Italy North
+    country_name: Italy
+    country: it
+    timezone: Europe/Rome
+    holidays: IT
+    hub: Milan
+    hub_lat: 45.46
+    hub_lon: 9.19
+    weather:
+      - {name: liguria,    lat: 44.30, lon: 8.50,  role: wind}
+      - {name: emilia_apennine, lat: 44.20, lon: 10.70, role: wind}
+      - {name: bologna,    lat: 44.49, lon: 11.34, role: solar}
+      - {name: verona,     lat: 45.44, lon: 10.99, role: solar}
+      - {name: turin,      lat: 45.07, lon: 7.69,  role: solar}
+      - {name: milan,      lat: 45.46, lon: 9.19,  role: demand}
+      - {name: venice,     lat: 45.44, lon: 12.32, role: demand}
+  - bidding_zone: NO2
+    name: Norway South-West (NO2)
+    country_name: Norway
+    country: "no"
+    timezone: Europe/Oslo
+    holidays: "NO"
+    hub: Stavanger
+    hub_lat: 58.97
+    hub_lon: 5.73
+    weather:
+      - {name: lista,      lat: 58.10, lon: 6.60,  role: wind}
+      - {name: egersund,   lat: 58.45, lon: 6.00,  role: wind}
+      - {name: kristiansand, lat: 58.15, lon: 8.00, role: solar}
+      - {name: stavanger,  lat: 58.97, lon: 5.73,  role: demand}
+      - {name: kristiansand_city, lat: 58.15, lon: 7.99, role: demand}
+  - bidding_zone: PL
+    name: Poland
+    country_name: Poland
+    country: pl
+    timezone: Europe/Warsaw
+    holidays: PL
+    hub: Warsaw
+    hub_lat: 52.23
+    hub_lon: 21.01
+    weather:
+      - {name: pomerania,  lat: 54.40, lon: 17.00, role: wind}
+      - {name: leba,       lat: 54.75, lon: 17.55, role: wind}
+      - {name: suwalki,    lat: 54.10, lon: 22.90, role: wind}
+      - {name: krakow,     lat: 50.06, lon: 19.94, role: solar}
+      - {name: lublin,     lat: 51.25, lon: 22.57, role: solar}
+      - {name: warsaw,     lat: 52.23, lon: 21.01, role: demand}
+      - {name: katowice,   lat: 50.26, lon: 19.02, role: demand}
+      - {name: poznan,     lat: 52.41, lon: 16.93, role: demand}
+  - bidding_zone: SE4
+    name: Sweden South (SE4)
+    country_name: Sweden
+    country: se
+    timezone: Europe/Stockholm
+    holidays: SE
+    hub: Malmö
+    hub_lat: 55.60
+    hub_lon: 13.00
+    weather:
+      - {name: lillgrund,  lat: 55.50, lon: 12.78, role: wind}
+      - {name: skane,      lat: 55.60, lon: 13.60, role: wind}
+      - {name: oland,      lat: 56.70, lon: 16.60, role: wind}
+      - {name: kalmar,     lat: 56.66, lon: 16.36, role: solar}
+      - {name: malmo,      lat: 55.60, lon: 13.00, role: demand}
+      - {name: helsingborg, lat: 56.05, lon: 12.69, role: demand}
+  - bidding_zone: SI
+    name: Slovenia
+    country_name: Slovenia
+    country: si
+    timezone: Europe/Ljubljana
+    holidays: SI
+    hub: Ljubljana
+    hub_lat: 46.05
+    hub_lon: 14.51
+    weather:
+      - {name: nanos,      lat: 45.80, lon: 14.05, role: wind}
+      - {name: koper,      lat: 45.55, lon: 13.73, role: solar}
+      - {name: maribor,    lat: 46.55, lon: 15.65, role: solar}
+      - {name: ljubljana,  lat: 46.05, lon: 14.51, role: demand}
+      - {name: celje,      lat: 46.23, lon: 15.27, role: demand}
 
 data:
   dir: data

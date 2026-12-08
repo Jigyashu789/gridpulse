@@ -18,6 +18,10 @@ class MarketSettings(BaseModel):
     timezone: str = "Europe/Berlin"
     holidays: str = "DE"
     name: str = "Germany–Luxembourg"
+    country_name: str = ""
+    hub: str = ""          # city used to place the market on the site's maps
+    hub_lat: float | None = None
+    hub_lon: float | None = None
 
 
 class WeatherPoint(BaseModel):
@@ -37,6 +41,7 @@ class DataSettings(BaseModel):
     generation_backfill_days: int = 400
     reports_dir: str = "reports"
     web_dir: str = "web/data"
+    require_open_license: bool = True  # only publish markets whose prices are CC BY
 
 
 class MarketEntry(MarketSettings):

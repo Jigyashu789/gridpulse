@@ -69,14 +69,8 @@
       "03ffffff800002003fc07fff"
     ],
   };
-  const NODES = {
-    "DE-LU": { lat: 52.52, lon: 13.40, label: "right" },
-    NL: { lat: 52.37, lon: 4.90, label: "up" },
-    BE: { lat: 50.85, lon: 4.35, label: "left" },
-    AT: { lat: 48.21, lon: 16.37, label: "right" },
-    FR: { lat: 48.86, lon: 2.35, label: "down" },
-  };
-  const LINKS = [["DE-LU", "NL"], ["DE-LU", "BE"], ["DE-LU", "AT"], ["DE-LU", "FR"], ["NL", "BE"], ["BE", "FR"], ["FR", "AT"]];
+  // Nodes come from markets.json (hub city coordinates); links/labels from markets.js.
+  let NODES = {}, LINKS = [];
   const KX = Math.cos((50 * Math.PI) / 180); // horizontal squeeze for a natural look at 50 degrees N
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -103,8 +97,9 @@
       W = canvas.clientWidth; H = canvas.clientHeight;
       canvas.width = W * dpr; canvas.height = H * dpr;
       const spanX = (MASK.lon1 - MASK.lon0) * KX, spanY = MASK.lat0 - MASK.lat1;
-      s = Math.min(W / spanX, H / spanY);
-      ox = (W - spanX * s) / 2; oy = (H - spanY * s) / 2;
+      const pad = 16; // room for labels of nodes near the edge (e.g. NO2)
+      s = Math.min(W / spanX, (H - 2 * pad) / spanY);
+      ox = (W - spanX * s) / 2; oy = pad + (H - 2 * pad - spanY * s) / 2;
     }
 
     function priceK(zone) {
@@ -125,7 +120,7 @@
     }
 
     function spawn(now) {
-      if (pulses.length < 7 && Math.random() < 0.08) {
+      if (LINKS.length && pulses.length < 10 && Math.random() < 0.1) {
         const [a, b] = LINKS[(Math.random() * LINKS.length) | 0];
         const pa = markets[a] && markets[a].avg_p50, pb = markets[b] && markets[b].avg_p50;
         const [from, to] = pa != null && pb != null && pa > pb ? [b, a] : [a, b];
@@ -140,7 +135,7 @@
       for (const p of land) {
         const [x, y] = P(p.lon, p.lat);
         const [z, d] = nearestNode(p.lon, p.lat);
-        const near = Math.max(0, 1 - d / 3.2);
+        const near = Math.max(0, 1 - d / 2.4);
         if (near > 0 && markets[z]) {
           const [cr, cg, cb] = colour(priceK(z));
           ctx.fillStyle = `rgba(${cr},${cg},${cb},${0.18 + 0.5 * near * (z === active ? 1 : 0.7)})`;
@@ -164,23 +159,24 @@
         }
       }
       const beat = reduce ? 0.6 : (Math.sin(now / 520) + 1) / 2;
-      ctx.font = "600 12px Inter, system-ui, sans-serif";
+      ctx.font = `600 ${W < 380 ? 10 : 11}px Inter, system-ui, sans-serif`;
       for (const [z, n] of Object.entries(NODES)) {
         const [x, y] = P(n.lon, n.lat), on = z === active, hv = z === hover;
         const [cr, cg, cb] = colour(priceK(z));
-        const g = ctx.createRadialGradient(x, y, 0, x, y, on ? 20 + 8 * beat : 13);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, on ? 18 + 7 * beat : 11);
         g.addColorStop(0, `rgba(${cr},${cg},${cb},${on ? 0.6 : 0.35})`); g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, on ? 30 : 15, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
         ctx.beginPath(); ctx.arc(x, y, on || hv ? 5 : 3.6, 0, Math.PI * 2); ctx.fill();
         if (on) { ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.5; ctx.stroke(); }
         const m = markets[z];
-        const text = m && m.avg_p50 != null ? `${z} ${Math.round(m.avg_p50)} €` : z;
+        const text = m && m.avg_p50 != null ? `${z} ${Math.round(m.avg_p50)}` : z;
         const tw = ctx.measureText(text).width;
-        const off = { right: [10, 4], left: [-10 - tw, 4], up: [-tw / 2, -12], down: [-tw / 2, 18] }[n.label];
+        const off = { right: [9, 4], left: [-9 - tw, 4], up: [-tw / 2, -11], down: [-tw / 2, 19],
+          upright: [7, -8], downleft: [-7 - tw, 17] }[n.label] || [9, 4];
         const lx = x + off[0], ly = y + off[1];
         ctx.fillStyle = "rgba(13,17,23,0.75)";
-        ctx.fillRect(lx - 4, ly - 12, tw + 8, 17);
+        ctx.fillRect(lx - 3, ly - 11, tw + 6, 15);
         ctx.fillStyle = on ? "#ffffff" : "#c8d2dd";
         ctx.fillText(text, lx, ly);
       }
@@ -205,7 +201,14 @@
     if (reduce) draw(performance.now()); else raf = requestAnimationFrame(draw);
 
     return {
-      setMarkets(list) { markets = Object.fromEntries(list.map((m) => [m.zone, m])); if (reduce) draw(performance.now()); },
+      setMarkets(list) {
+        const ok = list.filter((m) => m.available && m.lat != null && m.lon != null);
+        markets = Object.fromEntries(ok.map((m) => [m.zone, m]));
+        const labels = window.GP_LABELS || {};
+        NODES = Object.fromEntries(ok.map((m) => [m.zone, { lat: m.lat, lon: m.lon, label: labels[m.zone] || "right" }]));
+        LINKS = (window.GP_LINKS || []).filter(([a, b]) => NODES[a] && NODES[b]);
+        if (reduce) draw(performance.now());
+      },
       setActive(zone) { active = zone; if (reduce) draw(performance.now()); },
     };
   }

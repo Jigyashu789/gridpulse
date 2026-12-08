@@ -152,12 +152,16 @@ class EnergyChartsClient:
             {"price": 31.0, "public_power": 31.0, "public_power_forecast": 31.0}
         )
         self.base = base
+        self.licenses: dict[str, str] = {}  # bidding zone -> licence text sent with prices
 
     def _get(self, endpoint: str, params: dict) -> pd.DataFrame:
         last_err: Exception | None = None
         for path in (f"/v2/{endpoint}", f"/{endpoint}"):
             try:
                 payload = self.session.get_json(self.base + path, params=params, key=endpoint)
+                lic = _find_license(payload)
+                if lic and "bzn" in params:
+                    self.licenses[params["bzn"]] = lic
                 frame = parse_series_response(payload)
                 logger.info("%s %s -> %d rows, series=%s", path, params, len(frame),
                             list(frame.columns)[:12])
@@ -194,3 +198,24 @@ class EnergyChartsClient:
         gen = pd.concat(parts).sort_index()
         gen = gen[~gen.index.duplicated(keep="last")]
         return add_mix_metrics(to_hourly(gen))
+
+
+OPEN_LICENSE_MARKERS = ("CC BY", "CC-BY", "creativecommons.org/licenses/by/")
+
+
+def _find_license(payload) -> str | None:
+    """Licence text from an Energy-Charts payload (top level or a v2 meta block)."""
+    if isinstance(payload, dict):
+        for key in ("license_info", "license", "licence"):
+            if isinstance(payload.get(key), str):
+                return payload[key]
+        for v in payload.values():
+            if isinstance(v, dict):
+                found = _find_license(v)
+                if found:
+                    return found
+    return None
+
+
+def is_open_license(text: str | None) -> bool:
+    return bool(text) and any(m.lower() in text.lower() for m in OPEN_LICENSE_MARKERS)

@@ -93,16 +93,8 @@
     "00000000000000000000000000000000000000000000000000"
     ],
   };
-  const NODES = {
-    "DE-LU": { name: "Berlin", lat: 52.52, lon: 13.40 },
-    NL: { name: "Amsterdam", lat: 52.37, lon: 4.90 },
-    BE: { name: "Brussels", lat: 50.85, lon: 4.35 },
-    AT: { name: "Vienna", lat: 48.21, lon: 16.37 },
-    FR: { name: "Paris", lat: 48.86, lon: 2.35 },
-  };
-  // Cross-border interconnectors between the five bidding zones.
-  const LINKS = [["DE-LU", "NL"], ["DE-LU", "BE"], ["DE-LU", "AT"], ["DE-LU", "FR"], ["NL", "BE"], ["BE", "FR"], ["FR", "AT"]];
-
+  // Market hubs (from data/markets.json) and interconnectors (from markets.js).
+  let NODES = {}, LINKS = [];
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canvas = document.createElement("canvas");
   canvas.className = "gridmap";
@@ -146,7 +138,7 @@
     bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     bctx.clearRect(0, 0, W, H);
     const r = Math.max(0.9, Math.min(1.9, scale * 0.24));
-    const eu = NODES[active];
+    const eu = NODES[active] || { lat: 51, lon: 10 };
     for (const p of land) {
       const [x, y] = px(p.lon, p.lat);
       if (x < -4 || x > W + 4 || y < -4 || y > H + 4) continue;
@@ -164,7 +156,7 @@
       const p = land[(Math.random() * land.length) | 0];
       sparks.push({ ...p, born: now + Math.random() * 3000, life: 1200 + Math.random() * 1800 });
     }
-    if (pulses.length < 9 && Math.random() < 0.06) {
+    if (LINKS.length && pulses.length < 12 && Math.random() < 0.08) {
       const [a, b] = LINKS[(Math.random() * LINKS.length) | 0];
       const fwd = Math.random() < 0.5;
       pulses.push({ a: fwd ? a : b, b: fwd ? b : a, born: now, dur: 1400 + Math.random() * 1200 });
@@ -229,8 +221,19 @@
     if (!reduce) { spawn(now); raf = requestAnimationFrame(frame); }
   }
 
+  function loadNodes() {
+    fetch("data/markets.json", { cache: "no-cache" }).then((r) => r.json()).then((idx) => {
+      NODES = Object.fromEntries(idx.markets.filter((m) => m.available && m.lat != null)
+        .map((m) => [m.zone, { name: m.hub, lat: m.lat, lon: m.lon }]));
+      LINKS = (window.GP_LINKS || []).filter(([a, b]) => NODES[a] && NODES[b]);
+      if (W) drawBase();
+      if (reduce && W) frame(performance.now());
+    }).catch(() => { /* background only */ });
+  }
+
   function start() {
     decode();
+    loadNodes();
     document.body.prepend(canvas);
     ctx = canvas.getContext("2d");
     layout();
@@ -246,7 +249,7 @@
   }
 
   window.GridMap = {
-    setMarket(zone) { if (NODES[zone] && zone !== active) { active = zone; if (W) { drawBase(); if (reduce) frame(performance.now()); } } },
+    setMarket(zone) { if (zone !== active) { active = zone; if (W) { drawBase(); if (reduce) frame(performance.now()); } } },
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

@@ -59,3 +59,35 @@ def test_open_meteo_multi_point_roles():
     assert out["wind_power_index"].iloc[0] == pytest.approx(1.0)  # capped at rated speed
     assert out["solar_radiation"].iloc[0] == 400
     assert out["heating_degree"].iloc[0] == 10
+
+
+def test_licence_detection():
+    from gridpulse.sources.energy_charts import _find_license, is_open_license
+    cc = "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de"
+    assert _find_license({"license_info": cc, "price": []}) == cc
+    assert _find_license({"meta": {"license": cc}}) == cc
+    assert is_open_license(cc)
+    assert not is_open_license("Private and internal use only")
+    assert not is_open_license(None)
+
+
+def test_pipeline_refuses_markets_without_open_licence(tmp_path, monkeypatch):
+    from datetime import date
+
+    from gridpulse import pipeline as pl
+    from gridpulse.config import load_settings
+    from gridpulse.storage import TimeSeriesStore
+
+    class FakeEC:
+        licenses = {}
+
+        def prices(self, bzn, start, end):
+            self.licenses[bzn] = "Private and internal use only"
+            return pd.Series(dtype=float)
+
+    monkeypatch.setattr(pl, "_EC_CLIENT", FakeEC())
+    p = pl.Pipeline(load_settings().for_market("NL"), TimeSeriesStore(tmp_path / "d"),
+                    tmp_path / "a", tmp_path / "r", tmp_path / "w")
+    with pytest.raises(PermissionError):
+        p._prices(date(2026, 12, 1), date(2026, 12, 2))
+    assert "Private" in (tmp_path / "d" / "license.json").read_text()

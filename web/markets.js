@@ -1,6 +1,17 @@
 /* Shared market selection for all GridPulse pages: reads data/markets.json, remembers the
  * chosen market (URL ?market= first, then this browser), and loads its data bundle. */
 "use strict";
+/* Cross-border interconnectors between supported bidding zones (drawn on the maps). */
+window.GP_LINKS = [
+  ["DE-LU", "NL"], ["DE-LU", "BE"], ["DE-LU", "FR"], ["DE-LU", "AT"], ["DE-LU", "CH"], ["DE-LU", "CZ"],
+  ["DE-LU", "PL"], ["DE-LU", "DK1"], ["DE-LU", "DK2"], ["DE-LU", "SE4"], ["DE-LU", "NO2"], ["NL", "BE"],
+  ["NL", "DK1"], ["NL", "NO2"], ["BE", "FR"], ["FR", "CH"], ["FR", "IT-North"], ["AT", "CH"], ["AT", "CZ"],
+  ["AT", "HU"], ["AT", "SI"], ["AT", "IT-North"], ["CH", "IT-North"], ["CZ", "PL"], ["PL", "SE4"],
+  ["DK1", "DK2"], ["DK1", "NO2"], ["DK2", "SE4"], ["HU", "SI"], ["SI", "IT-North"],
+];
+/* Where each market's label sits relative to its node on the Europe map (avoids overlaps). */
+window.GP_LABELS = { "DE-LU": "up", NL: "left", BE: "left", FR: "left", AT: "down", CH: "right", CZ: "right",
+  DK1: "left", DK2: "downleft", SE4: "upright", NO2: "right", PL: "right", HU: "right", SI: "down", "IT-North": "down" };
 window.GPMarkets = (function () {
   const KEY = "gp_market";
   const store = {

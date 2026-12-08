@@ -1,7 +1,8 @@
 # ⚡ GridPulse
 
-Day-ahead electricity price forecasting for five European bidding zones (Germany–Luxembourg,
-Netherlands, Belgium, Austria, France), with
+Day-ahead electricity price forecasting for 15 European bidding zones (Germany–Luxembourg,
+Netherlands, Belgium, France, Austria, Switzerland, Italy North, Czechia, Poland, Hungary,
+Slovenia, Denmark West and East, Sweden South, Norway South-West), with
 probabilistic forecasts (P10 / P50 / P90) and a scheduler that moves flexible loads — EV fleet
 charging, batch processes, heat-pump buffers — into the cheapest hours and reports the €
 and CO₂ saved.
@@ -69,8 +70,10 @@ service fleets that sit plugged in overnight and today charge the moment they ar
 - **OCPP export**: plans download as OCPP 1.6 `SetChargingProfile` / OCPP 2.0.1
   `SetChargingProfileRequest` payloads (absolute TxProfiles, W per period) for charge-point
   management systems.
-- **Five markets** with a shared selector on every page; each market has its own weather
-  drivers, holiday calendar, model, backtest and daily forecast.
+- **15 markets** with a shared selector on every page and a live dotted map of Europe (nodes
+  coloured by tomorrow's average forecast price, pulses along real interconnectors from the
+  cheaper to the more expensive zone); each market has its own weather drivers, national
+  holiday calendar, model, backtest and daily forecast.
 - **Pilot pricing**: Starter (free dashboard and planner), Depot (€149 per depot per month:
   daily schedule by email and API, risk-averse planning, monthly savings report), Fleet
   (custom: CPMS/OCPP integration, multiple sites and bidding zones).
@@ -110,7 +113,7 @@ flowchart LR
 | Layer | Implementation |
 |---|---|
 | Data sources | Energy-Charts (Fraunhofer ISE) day-ahead prices and public net generation; Open-Meteo weather forecasts at 7–10 points per market, aggregated by role (wind, solar, demand) |
-| Markets | DE-LU, NL, BE, AT, FR, configured in `config/settings.yaml`; each market gets its own `data/<zone>`, `artifacts/<zone>`, `reports/<zone>` and `web/data/<zone>` and is processed independently so one failing source does not block the others |
+| Markets | DE-LU, NL, BE, FR, AT, CH, IT-North, CZ, PL, HU, SI, DK1, DK2, SE4, NO2 — exactly the zones whose day-ahead prices are published under CC BY 4.0 (Bundesnetzagentur / SMARD.de). The client records the licence string returned with every price response and the pipeline refuses to publish a zone whose prices are not openly licensed (`data.require_open_license`). Configured in `config/settings.yaml`; each market gets its own `data/<zone>`, `artifacts/<zone>`, `reports/<zone>` and `web/data/<zone>` and is processed independently so one failing source does not block the others |
 | Ingestion | Per-endpoint throttling for the API rate limit, `Retry-After` handling, v1/v2 payload parsing, 15-minute → hourly resampling |
 | Features | Price lags 24/48/168 h, rolling stats shifted by 24 h, wind power index (v³ capped at rated speed), solar radiation, heating degrees, lagged generation mix, local-time calendar, German public holidays |
 | Model | `HistGradientBoostingRegressor` with quantile loss, one model per quantile. Prices are modelled relative to the trailing weekly level and volatility, z = (price − level) / scale, so the trees keep working through regime shifts |
@@ -150,7 +153,8 @@ intervals collapsed. Normalising by the trailing level and volatility cut the er
 and conformal calibration restored interval coverage close to nominal without hurting
 point accuracy.
 
-All five markets, same model and settings, backtests generated on 8 Dec 2026:
+First five markets, same model and settings, backtests generated on 8 Dec 2026 (the ten
+markets added later are backtested by the same pipeline; see `reports/<zone>/backtest.md`):
 
 | Market | Mean price (€/MWh) | MAE | Best naive MAE | Error reduction | P10–P90 coverage | Savings capture (naive) |
 |---|---|---|---|---|---|---|
@@ -235,7 +239,9 @@ app/              Streamlit dashboard for local use
 
 ## Data and licences
 
-- Prices and generation: [Energy-Charts](https://www.energy-charts.info), Fraunhofer ISE,
-  CC BY 4.0.
+- Day-ahead prices: Bundesnetzagentur | SMARD.de, CC BY 4.0, retrieved through the
+  [Energy-Charts](https://www.energy-charts.info) API (Fraunhofer ISE). Energy-Charts marks
+  prices for other bidding zones as private/internal use only, so they are not included.
+- Generation mix: Energy-Charts (Fraunhofer ISE).
 - Weather: [Open-Meteo](https://open-meteo.com), CC BY 4.0.
 - Code: MIT.

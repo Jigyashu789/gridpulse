@@ -28,6 +28,7 @@ from gridpulse.features import build_features, complete_hourly, feature_columns,
 from gridpulse.models.forecaster import PriceForecaster, seasonal_naive
 from gridpulse.monitoring import drift_check, live_metrics, score_forecast_log
 from gridpulse.optimize import Job, plan
+from gridpulse.sources.energy_charts import is_open_license
 from gridpulse.storage import TimeSeriesStore
 
 logger = logging.getLogger("gridpulse")
@@ -59,12 +60,31 @@ class Pipeline:
             _EC_CLIENT = EnergyChartsClient()
         return _EC_CLIENT, OpenMeteoClient(self.s.weather.points)
 
+    def _prices(self, start: date, end: date) -> pd.Series:
+        """Fetch day-ahead prices and record the licence they come with. Markets whose
+        prices are not openly licensed (CC BY) are refused unless configured otherwise."""
+        ec, _ = self._clients()
+        zone = self.s.market.bidding_zone
+        series = ec.prices(zone, start, end)
+        lic = ec.licenses.get(zone)
+        path = self.store.dir / "license.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"bidding_zone": zone, "price_license": lic,
+                                    "source": "Energy-Charts (Fraunhofer ISE)",
+                                    "checked_at": datetime.now(timezone.utc).isoformat()},
+                                   indent=2))
+        if self.s.data.require_open_license and not is_open_license(lic):
+            raise PermissionError(f"{zone}: price data licence is not CC BY ({lic!r}); "
+                                  "not publishing this market")
+        return series
+
     def backfill(self, days: int | None = None) -> None:
         days = days or self.s.data.backfill_days
         ec, om = self._clients()
         end = date.today() + timedelta(days=1)
         start = end - timedelta(days=days)
-        self.store.upsert("prices", ec.prices(self.s.market.bidding_zone, start, end))
+        self._prices(end - timedelta(days=2), end)  # cheap licence check before the long fetch
+        self.store.upsert("prices", self._prices(start, end))
         yesterday = date.today() - timedelta(days=1)
         self.store.upsert("weather", om.historical_forecast(start, yesterday))
         try:
@@ -81,8 +101,7 @@ class Pipeline:
         prices = self.store.read("prices")
         start = (prices.index.max().date() - timedelta(days=2)) if not prices.empty \
             else today - timedelta(days=self.s.data.backfill_days)
-        self.store.upsert("prices", ec.prices(self.s.market.bidding_zone, start,
-                                              today + timedelta(days=1)))
+        self.store.upsert("prices", self._prices(start, today + timedelta(days=1)))
         self.store.upsert("weather", om.forecast(past_days=7, forecast_days=3))
         try:
             self.store.upsert("generation", ec.generation(self.s.market.country,
@@ -305,7 +324,11 @@ def write_market_index(settings: Settings) -> Path:
         ms = settings.for_market(zone)
         fc_path = ms.path(ms.model.dir) / "latest_forecast.json"
         fc = json.loads(fc_path.read_text()) if fc_path.exists() else None
-        item = {"zone": zone, "name": ms.market.name, "timezone": ms.market.timezone,
+        lic_path = ms.path(ms.data.dir) / "license.json"
+        lic = json.loads(lic_path.read_text()).get("price_license") if lic_path.exists() else None
+        item = {"zone": zone, "name": ms.market.name, "country_name": ms.market.country_name,
+                "hub": ms.market.hub, "lat": ms.market.hub_lat, "lon": ms.market.hub_lon,
+                "price_license": lic, "timezone": ms.market.timezone,
                 "available": (ms.path(ms.data.web_dir) / "site.json").exists(),
                 "market_day": fc["market_day"] if fc else None}
         if fc:
