@@ -68,3 +68,52 @@ test("csv export", () => {
   assert.match(csv, /^vehicle,start_local/);
   assert.match(csv, /"Van ""1""",20:00,21:00,11.00,100.00,1.10/);
 });
+
+test("ocpp 1.6 profile: periods follow the plan and end at zero", () => {
+  const prices = flat(200); prices[10] = 10; prices[11] = 20; prices[13] = 15;
+  const hours = mkHours(prices).map((h, j) => ({ ...h, time: new Date(Date.UTC(2026, 11, 8, 11 + j)).toISOString() }));
+  const plan = P.optimise([{ name: "v", arrive: 12, depart: 11, kwh: 25, kw: 11 }], hours, 100);
+  const [msg] = P.toOcpp(plan, hours, "1.6");
+  const cp = msg.payload.csChargingProfiles;
+  assert.equal(cp.chargingProfileKind, "Absolute");
+  assert.equal(cp.chargingSchedule.startSchedule, hours[10].time);
+  assert.deepEqual(cp.chargingSchedule.chargingSchedulePeriod, [
+    { startPeriod: 0, limit: 11000 }, { startPeriod: 3600, limit: 3000 },
+    { startPeriod: 7200, limit: 0 }, { startPeriod: 10800, limit: 11000 }, { startPeriod: 14400, limit: 0 }]);
+  assert.equal(cp.chargingSchedule.duration, 14400);
+  const [m2] = P.toOcpp(plan, hours, "2.0.1");
+  assert.equal(m2.payload.chargingProfile.chargingSchedule[0].chargingSchedulePeriod[0].numberPhases, 3);
+});
+
+test("scenarios keep published hours fixed and move forecast hours by the band", () => {
+  const hours = [{ known: true, p50: 100, price: 100 }, { known: false, p50: 50, p10: 40, p90: 80, price: 50 }];
+  const sc = P.scenarioPrices(hours, [[0.5], [-0.25]]);
+  assert.deepEqual(sc, [[100, 70], [100, 40]]);
+});
+
+test("protect preference shifts energy to known hours when the forecast is uncertain", () => {
+  // 4 known hours at 100, then 8 forecast hours at p50 90 but very uncertain (p90 300)
+  const hours = [];
+  for (let j = 0; j < 12; j++) {
+    const known = j < 4;
+    hours.push({ day: j < 6 ? 0 : 1, hour: (18 + j) % 24, known, p50: known ? 100 : 90, p10: known ? 100 : 60,
+      p90: known ? 100 : 300, price: known ? 100 : 90 });
+  }
+  // zero-mean errors with a heavy upper tail: cheap on average, occasionally a spike
+  const paths = [...Array(6).fill(new Array(8).fill(-0.15)), new Array(8).fill(0.9)];
+  const fleet = [{ name: "v", arrive: 18, depart: 6, kwh: 22, kw: 11 }];
+  const fr = P.riskFrontier(fleet, hours, 50, paths);
+  const exp = P.pickPlan(fr, "expected"), safe = P.pickPlan(fr, "protect");
+  assert.ok(safe.cvar <= exp.cvar + 1e-9);
+  assert.ok(exp.mean <= safe.mean + 1e-9);
+  const knownKwh = (c) => c.plan.load.slice(0, 4).reduce((a, b) => a + b, 0);
+  assert.ok(knownKwh(safe) > knownKwh(exp));
+});
+
+test("cost stats: quantiles and cvar", () => {
+  const plan = { load: [1000] };
+  const st = P.costStats(plan, [[10], [20], [30], [40], [50], [60], [70], [80], [90], [100]], 0.8);
+  assert.equal(st.mean, 55);
+  assert.equal(st.cvar, 95);
+  assert.ok(Math.abs(st.p90 - 91) < 1e-9);
+});

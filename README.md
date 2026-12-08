@@ -11,7 +11,7 @@ every day after the day-ahead auction, retrains when the model is stale, publish
 next-day forecast, scores yesterday's forecast against actual prices and raises a drift alert
 when live error degrades.
 
-**Live:** [gridpulse-ev.vercel.app](https://gridpulse-ev.vercel.app) (product site) · [/planner](https://gridpulse-ev.vercel.app/planner) (fleet planner) · [/dashboard](https://gridpulse-ev.vercel.app/dashboard) (live market dashboard)
+**Live:** [gridpulse-ev.vercel.app](https://gridpulse-ev.vercel.app) (product site) · [/planner](https://gridpulse-ev.vercel.app/planner) (fleet planner + AI assistant) · [/capacity](https://gridpulse-ev.vercel.app/capacity) (grid capacity advisor) · [/dashboard](https://gridpulse-ev.vercel.app/dashboard) (live market dashboard)
 
 ## Product
 
@@ -33,6 +33,42 @@ service fleets that sit plugged in overnight and today charge the moment they ar
   an unmanaged depot would draw, and the saving against first-come-first-served charging at
   equal delivered energy; the plan exports as CSV. The optimiser is unit-tested in Node
   (`tests/js`).
+- **Cost at risk.** Point forecasts hide how wrong a plan can go. Price scenarios replay whole
+  days of real forecast errors from the market's backtest, normalised by that day's band,
+  z = (actual − P50) / (P90 − P10), and scaled to tomorrow's band, so hours move together like
+  real forecast misses; tonight's already-published hours carry no risk. Candidate plans are
+  optimised on risk-adjusted prices P50 + λ·(P90 − P50) and evaluated on the scenarios
+  (expected cost, 80% range, CVaR of the worst 10%); the user picks lowest expected cost,
+  balanced, or protection against spikes. **Calibration:** in a leave-one-day-out check the
+  realised cost of a 4 MWh/day plan fell inside the predicted 80% range on 78% (DE-LU), 83%
+  (NL), 78% (BE), 85% (AT) and 85% (FR) of held-out days. The scenarios also expose a
+  systematic finding: during the autumn-2026 price rise forecasts ran low on average, so even
+  the "lowest expected cost" choice hedges slightly.
+- **Grid capacity advisor** (`/capacity`). Germany's regulator plans to replace the demand
+  charge for business customers (>100 MWh/yr) with a booked capacity price (EUR/kW/yr) and an
+  energy rate of 200–350% of normal above the booking (AgNes draft, final rules end of 2026,
+  in force from 2029). The advisor replays the fleet over up to 365 real nights and, for each
+  candidate booking, re-optimises every night with **tiered grid prices** in the min-cost flow
+  (normal rate up to the booking, surcharge above it, up to the physical connection). It does
+  the same for today's demand-charge model and reports the cost-minimising booking / peak
+  limit against unmanaged charging. Example fleet (10 vehicles, 754 kWh/night, DE-LU, last
+  180 nights, example tariffs): book 108 kW instead of the 150 kW unmanaged peak, about
+  €13.8k/yr cheaper. Tariff values are editable, as final prices are not yet published.
+- **AI assistant** (planner page). Plain-language requests ("Truck 2 leaves at 4", "add two
+  vans with 60 kWh arriving at 19", "why are prices high tomorrow?") are turned into **tool
+  calls** (add/update/remove vehicle, grid limit, risk preference, market, plan summary,
+  price outlook). A stateless serverless proxy (`api/assistant.js`) adds the system prompt and
+  tool schema and keeps the key server-side for any OpenAI-compatible model; the tools run in
+  the browser against the real optimiser, and the prompt forbids numbers that did not come
+  from a tool. Without a configured LLM the same tools are driven by a deterministic parser.
+  The price outlook explains the forecast with weather drivers (wind, sun, temperature
+  against the last 14 days) and compares it with recent prices.
+- **MCP server** (`python -m gridpulse.mcp_server`): `list_markets`, `price_forecast` and
+  `plan_fleet` for AI assistants and agents, backed by a Python port of the optimiser that is
+  cross-checked against the JavaScript implementation in the test suite.
+- **OCPP export**: plans download as OCPP 1.6 `SetChargingProfile` / OCPP 2.0.1
+  `SetChargingProfileRequest` payloads (absolute TxProfiles, W per period) for charge-point
+  management systems.
 - **Five markets** with a shared selector on every page; each market has its own weather
   drivers, holiday calendar, model, backtest and daily forecast.
 - **Pilot pricing**: Starter (free dashboard and planner), Depot (€149 per depot per month:
@@ -146,6 +182,8 @@ uvicorn gridpulse.api.main:app
 pytest
 ```
 
+`node --test tests/js/*.test.mjs` runs the optimiser, capacity and assistant tests.
+
 Configuration lives in `config/settings.yaml`; any value can be overridden with
 `GP_<SECTION>__<KEY>` environment variables (e.g. `GP_MARKET__BIDDING_ZONE`).
 The briefing LLM is optional and read from `LLM_API_KEY`.
@@ -165,12 +203,19 @@ src/gridpulse/
   backtest.py     rolling-origin evaluation incl. decision value
   optimize.py     load scheduler, cost and CO₂ accounting
   monitoring.py   live scoring and drift checks
+  risk.py         forecast-error scenarios and plan-cost calibration
+  fleet.py        Python min-cost-flow fleet optimiser
+  mcp_server.py   MCP tools for AI assistants
   briefing.py     fact extraction and optional LLM rewrite
   webexport.py    per-market JSON bundle (forecast, planning horizon, backtest, market)
   pipeline.py     CLI: backfill · ingest · train · forecast · evaluate · backtest · daily
   api/            FastAPI service
-web/              product site, fleet planner (planner-core.js: min-cost flow) and dashboard, on Vercel
+web/              product site, planner, capacity advisor, dashboard (Vercel)
+  planner-core.js   min-cost flow, tiered grid prices, scenarios/CVaR, OCPP export
+  capacity-core.js  year replay under demand-charge and capacity tariffs
+  assistant-core.js tool schema, executor and offline command parser
 api/lead.js       serverless pilot sign-up handler
+api/assistant.js  serverless LLM tool-calling proxy (LLM_API_KEY, LLM_BASE_URL, LLM_MODEL)
 app/              Streamlit dashboard for local use
 .github/workflows CI and the scheduled data pipeline
 ```

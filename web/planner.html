@@ -11,13 +11,14 @@
 <link rel="stylesheet" href="planner.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
 <script src="planner-core.js" defer></script>
+<script src="assistant-core.js" defer></script>
 <script src="markets.js" defer></script>
 <script src="planner.js" defer></script>
 </head>
 <body>
 <nav class="wrap nav">
   <a class="brand" href="/"><span class="bolt">⚡</span> GridPulse</a>
-  <span class="links"><a href="/planner" aria-current="page">Fleet planner</a><a href="/dashboard">Dashboard</a><a href="/#pricing">Pricing</a><a class="btn sm" href="/#pilot">Start a pilot</a></span>
+  <span class="links"><a href="/planner" aria-current="page">Fleet planner</a><a href="/capacity">Capacity advisor</a><a href="/dashboard">Dashboard</a><a href="/#pricing">Pricing</a><a class="btn sm" href="/#pilot">Start a pilot</a></span>
 </nav>
 
 <header class="wrap">
@@ -31,7 +32,10 @@
     <div class="planner-top">
       <label>Market <select id="market"></select></label>
       <label>Depot grid limit <span><input type="number" id="grid" value="150" min="1" step="5"> kW</span></label>
-      <label class="tog"><input type="checkbox" id="risk"> plan on pessimistic forecast (P90)</label>
+      <label>Risk preference <select id="risk">
+        <option value="expected">Lowest expected cost</option>
+        <option value="balanced">Balanced</option>
+        <option value="protect">Protect against price spikes</option></select></label>
       <span class="spacer"></span>
       <button class="btn ghost sm" id="example" type="button">Load example fleet</button>
       <button class="btn ghost sm" id="addVehicle" type="button">+ Add vehicle</button>
@@ -45,8 +49,27 @@
     <p class="fine">Plug-in from 12:00 today; a departure earlier than the plug-in time means tomorrow. Tonight's hours use the day-ahead prices already published; tomorrow's use the GridPulse forecast. Your fleet is saved in this browser only.</p>
   </section>
 
+  <section class="card assistant">
+    <div class="card-h"><h2>Ask GridPulse</h2><span class="hint" id="aiMode"></span></div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <form id="askForm" class="ask">
+      <input id="ask" autocomplete="off" maxlength="500" placeholder="e.g. Truck 2 leaves at 4 · add two vans with 60 kWh arriving at 19 · set the grid limit to 120 kW · why are prices high tomorrow?">
+      <button class="btn sm" type="submit">Send</button>
+    </form>
+    <div class="chips" id="chips"></div>
+  </section>
+
   <section class="kpis" id="kpis"></section>
   <p class="warn" id="warn"></p>
+
+  <section class="card" id="riskCard">
+    <div class="card-h"><h2>Cost at risk</h2><span class="hint" id="riskMeta"></span></div>
+    <div class="risk-grid">
+      <div class="table-wrap"><table class="fleet result-table" id="frontier"></table></div>
+      <div class="chart"><canvas id="riskChart"></canvas></div>
+    </div>
+    <p class="fine" id="riskNote"></p>
+  </section>
 
   <section class="card">
     <div class="card-h"><h2>Depot load and prices</h2>
@@ -56,7 +79,10 @@
   </section>
 
   <section class="card">
-    <div class="card-h"><h2>Per-vehicle schedule</h2><button class="btn sm" id="csv" type="button">Download CSV</button></div>
+    <div class="card-h"><h2>Per-vehicle schedule</h2><span class="dl">
+      <button class="btn sm" id="csv" type="button">Download CSV</button>
+      <button class="btn ghost sm" id="ocpp16" type="button" title="SetChargingProfile payloads for OCPP 1.6 back-ends">OCPP 1.6 JSON</button>
+      <button class="btn ghost sm" id="ocpp201" type="button" title="SetChargingProfileRequest payloads for OCPP 2.0.1">OCPP 2.0.1 JSON</button></span></div>
     <div class="table-wrap"><table class="fleet result-table" id="perVehicle"></table></div>
   </section>
 </main>

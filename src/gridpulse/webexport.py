@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from gridpulse.config import Settings
+from gridpulse.risk import calibration, error_paths
 from gridpulse.storage import TimeSeriesStore
 
 
@@ -51,14 +52,19 @@ def build_site_payload(store: TimeSeriesStore, artifacts: Path, reports: Path,
                             for v in ci.reindex(idx)]
 
     horizon = planning_horizon(prices, fc, settings.market.timezone) if fc else []
+    drivers = price_drivers(store.read("weather"), fc) if fc else {}
 
     backtest = _load(reports / "backtest.json")
     bt_series: dict = {}
+    risk: dict = {}
     pred_path = reports / "backtest_predictions.csv.gz"
     if pred_path.exists():
         pred = pd.read_csv(pred_path, index_col=0)
         pred.index = pd.to_datetime(pred.index, utc=True)
         bt_series = _columns(pred.tail(24 * market_days), ["y", "p10", "p50", "p90", "naive24"])
+        days, paths = error_paths(pred, settings.market.timezone)
+        risk = {"error_path_days": days, "error_paths": paths.round(3).tolist(),
+                "calibration": calibration(pred, settings.market.timezone)}
 
     live = artifacts / "live_accuracy.csv"
     return {
@@ -69,9 +75,11 @@ def build_site_payload(store: TimeSeriesStore, artifacts: Path, reports: Path,
         "carbon_proxy": carbon_proxy,
         "market_name": settings.market.name,
         "horizon": horizon,
+        "drivers": drivers,
         "market": market,
         "backtest": {"summary": backtest["summary"], "generated_at": backtest["generated_at"],
                      "series": bt_series} if backtest else None,
+        "risk": risk or None,
         "monitoring": _load(artifacts / "monitoring.json"),
         "live_accuracy": pd.read_csv(live).to_dict("list") if live.exists() else None,
     }
@@ -91,3 +99,41 @@ def planning_horizon(prices: pd.DataFrame, fc: dict, tz: str) -> list[dict]:
         rows.append({"time": h["time"], "price": h["p50"], "p10": h["p10"], "p90": h["p90"],
                      "known": False})
     return rows
+
+
+def price_history(prices: pd.DataFrame, tz: str, days: int = 365) -> dict:
+    """Hourly day-ahead prices for the last `days` complete local days, for replaying a
+    fleet over a year (capacity advisor). Stored as a start time plus a flat value list."""
+    if prices.empty:
+        return {}
+    p = prices["price"].dropna()
+    end = p.index.max()
+    p = p[p.index > end - pd.Timedelta(days=days)].resample("1h").mean()
+    return {"start": p.index[0].isoformat(), "timezone": tz, "step_minutes": 60,
+            "price": [None if pd.isna(v) else round(float(v), 1) for v in p]}
+
+
+def price_drivers(weather: pd.DataFrame, fc: dict, lookback_days: int = 14) -> dict:
+    """Tomorrow's weather drivers against the recent average: low wind and cold weather push
+    prices up, strong wind and sun push them down. Means over the forecast day's hours."""
+    if weather.empty:
+        return {}
+    idx = pd.to_datetime([h["time"] for h in fc["hours"]], utc=True)
+    since = idx[0] - pd.Timedelta(days=lookback_days)
+    past = weather[(weather.index < idx[0]) & (weather.index >= since)]
+    out: dict = {"lookback_days": lookback_days}
+    for col, key, unit in (("wind_power_index", "wind_power", "index 0-1"),
+                           ("solar_radiation", "solar_radiation", "W/m2"),
+                           ("temperature", "temperature", "degC")):
+        if col not in weather:
+            continue
+        tmr, ref = weather[col].reindex(idx).mean(), past[col].mean()
+        if pd.isna(tmr) or pd.isna(ref):
+            continue
+        item = {"tomorrow": round(float(tmr), 3), "recent_avg": round(float(ref), 3), "unit": unit}
+        if key == "temperature":
+            item["delta"] = round(float(tmr - ref), 1)
+        elif abs(ref) > 1e-6:
+            item["change_pct"] = round(float(100 * (tmr / ref - 1)), 0)
+        out[key] = item
+    return out

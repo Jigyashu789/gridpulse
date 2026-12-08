@@ -21,3 +21,27 @@ table.fleet { width: 100%; border-collapse: collapse; font-size: 14px; }
 .warn { color: var(--amber); margin: -6px 0 12px; min-height: 1em; }
 .sw.limit { border-top: 2px dashed var(--red); height: 0; }
 .nav .links a[aria-current=page] { color: var(--text); }
+.risk-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; align-items: start; }
+#frontier tr.chosen td { color: var(--amber); font-weight: 650; }
+.dl { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 860px) { .risk-grid { grid-template-columns: 1fr; } }
+.tariffs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 10px 0; }
+.tariffs fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: flex; gap: 14px; flex-wrap: wrap; }
+.tariffs legend { color: var(--text); font-size: 13px; padding: 0 6px; }
+.tariffs label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 3px; }
+.tariffs label span { color: var(--text); font-size: 14px; }
+.tariffs input { width: 80px; background: #0f141b; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.planner-top select { background: #0f141b; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+#table tr.chosen td { color: var(--amber); font-weight: 650; }
+@media (max-width: 860px) { .tariffs { grid-template-columns: 1fr; } }
+.chat { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.chat:empty { display: none; }
+.msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
+.msg.user { align-self: flex-end; background: var(--amber-soft); border: 1px solid rgba(245,183,0,.35); }
+.msg.bot { align-self: flex-start; background: #10161e; border: 1px solid var(--line); }
+.msg.bot .tools { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.ask { display: flex; gap: 8px; }
+.ask input { flex: 1; background: #0f141b; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.chips button { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.chips button:hover { color: var(--text); border-color: var(--amber); }

@@ -61,7 +61,7 @@
 
   /** Optimal plan. vehicles: [{name, arrive, depart, kwh, kw}], hours: [{day, hour, price}]
    * (price in EUR/MWh), gridKw: depot limit. Returns per-vehicle kW per hour and totals. */
-  function optimise(vehicles, hours, gridKw) {
+  function optimise(vehicles, hours, gridKw, tiers = null) {
     const V = vehicles.length, H = hours.length, S = 0, T = V + H + 1;
     const mcf = new MinCostFlow(V + H + 2);
     const links = vehicles.map(() => new Map());
@@ -70,7 +70,12 @@
       for (const h of availability(v, hours)) links[i].set(h, mcf.addEdge(1 + i, 1 + V + h, v.kw, 0));
     });
     // Cost in EUR per kWh; a tiny time tie-break makes equal-price plans charge earlier.
-    hours.forEach((h, j) => mcf.addEdge(1 + V + j, T, gridKw, h.price / 1000 + j * 1e-9));
+    // Optional tiers [{cap kW, adder EUR/MWh}] model grid tariffs, e.g. a booked capacity at
+    // the normal energy rate plus a surcharged band above it (tiers must have rising adders).
+    const bands = tiers || [{ cap: gridKw, adder: 0 }];
+    hours.forEach((h, j) => bands.forEach((b) => {
+      if (b.cap > EPS) mcf.addEdge(1 + V + j, T, b.cap, (h.price + b.adder) / 1000 + j * 1e-9);
+    }));
     mcf.run(S, T);
     const alloc = vehicles.map((_, i) => hours.map((_, j) => (links[i].has(j) ? links[i].get(j).flow : 0)));
     return summarise(vehicles, hours, alloc, gridKw);
@@ -132,5 +137,87 @@
     return lines.join("\n") + "\n";
   }
 
-  return { MinCostFlow, availability, optimise, plugIn, toCsv };
+  /** OCPP charging profiles: one absolute TxProfile per vehicle, limits in W per period.
+   * `hours[j].time` must be an ISO timestamp (UTC). version "1.6" gives SetChargingProfile
+   * request payloads, "2.0.1" gives SetChargingProfileRequest payloads. Connector/EVSE ids
+   * and transaction ids are placeholders the CPMS fills in. */
+  function toOcpp(plan, hours, version = "1.6", profileIdBase = 1000) {
+    const t0 = (j) => new Date(hours[j].time).getTime();
+    return plan.per.map((p, i) => {
+      const used = p.row.map((kw, j) => [kw, j]).filter(([kw]) => kw > 1e-6);
+      if (!used.length) return null;
+      const first = used[0][1], last = used[used.length - 1][1];
+      const start = t0(first);
+      const periods = [];
+      for (let j = first; j <= last + 1 && j <= hours.length; j++) {
+        const kw = j <= last ? p.row[j] : 0;
+        const limit = Math.round(kw * 1000);
+        const startPeriod = Math.round(((j < hours.length ? t0(j) : t0(j - 1) + 3600e3) - start) / 1000);
+        if (!periods.length || periods[periods.length - 1].limit !== limit) periods.push({ startPeriod, limit });
+      }
+      const schedule = {
+        startSchedule: new Date(start).toISOString(),
+        duration: periods[periods.length - 1].startPeriod,
+        chargingRateUnit: "W",
+        chargingSchedulePeriod: periods.map((x) => (version === "1.6" ? x : { ...x, numberPhases: 3 })),
+      };
+      const profile = { stackLevel: 1, chargingProfilePurpose: "TxProfile", chargingProfileKind: "Absolute" };
+      if (version === "1.6") {
+        return { vehicle: p.name, action: "SetChargingProfile",
+          payload: { connectorId: 1, csChargingProfiles: { chargingProfileId: profileIdBase + i, transactionId: 0, ...profile, chargingSchedule: schedule } } };
+      }
+      return { vehicle: p.name, action: "SetChargingProfile",
+        payload: { evseId: 1, chargingProfile: { id: profileIdBase + i, transactionId: "", ...profile, chargingSchedule: [{ id: 1, ...schedule }] } } };
+    }).filter(Boolean);
+  }
+
+  /* ---------------------------------------------------------------- risk
+   * Scenarios: known (published) hours are fixed; forecast hours follow whole-day error
+   * paths from the backtest, z = (actual - p50) / (p90 - p10), so hours move together. */
+  function scenarioPrices(hours, paths) {
+    const fc = hours.map((h, j) => (h.known ? -1 : j)).filter((j) => j >= 0);
+    return paths.map((z) => hours.map((h, j) => {
+      if (h.known) return h.p50;
+      const k = fc.indexOf(j);
+      const band = Math.max(1, (h.p90 ?? h.p50) - (h.p10 ?? h.p50));
+      return h.p50 + (z[Math.min(k, z.length - 1)] ?? 0) * band;
+    }));
+  }
+
+  function quantile(sorted, q) {
+    if (!sorted.length) return NaN;
+    const pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+  }
+
+  /** Cost distribution of a plan across price scenarios (EUR). */
+  function costStats(plan, scen, alpha = 0.9) {
+    const costs = scen.map((prices) => plan.load.reduce((t, kw, j) => t + (kw * prices[j]) / 1000, 0));
+    const s = [...costs].sort((a, b) => a - b);
+    const k = Math.max(1, Math.ceil(s.length * (1 - alpha)));
+    const tail = s.slice(-k);
+    return { mean: s.reduce((a, b) => a + b, 0) / s.length, p10: quantile(s, 0.1), p50: quantile(s, 0.5),
+      p90: quantile(s, 0.9), cvar: tail.reduce((a, b) => a + b, 0) / tail.length, costs };
+  }
+
+  /** Candidate plans optimised on risk-adjusted prices p50 + lambda * (p90 - p50) for the
+   * forecast hours (published hours unchanged), each evaluated on the scenarios. Raising
+   * lambda pushes energy into hours whose price is already known or less uncertain. */
+  function riskFrontier(vehicles, hours, gridKw, paths, lambdas = [0, 0.25, 0.5, 0.75, 1, 1.5]) {
+    const scen = scenarioPrices(hours, paths);
+    return lambdas.map((lambda) => {
+      const adj = hours.map((h) => ({ ...h, price: h.known ? h.p50 : h.p50 + lambda * ((h.p90 ?? h.p50) - h.p50) }));
+      const plan = optimise(vehicles, adj, gridKw);
+      return { lambda, plan, ...costStats(plan, scen) };
+    });
+  }
+
+  /** "expected" → lowest mean, "protect" → lowest CVaR, "balanced" → lowest mean + CVaR. */
+  function pickPlan(frontier, preference = "expected") {
+    const score = { expected: (c) => c.mean, protect: (c) => c.cvar, balanced: (c) => c.mean + c.cvar }[preference] || ((c) => c.mean);
+    return frontier.reduce((best, c) => (score(c) < score(best) - 1e-9 ? c : best), frontier[0]);
+  }
+
+  return { MinCostFlow, availability, optimise, plugIn, toCsv, toOcpp,
+    scenarioPrices, costStats, riskFrontier, pickPlan, quantile };
 });

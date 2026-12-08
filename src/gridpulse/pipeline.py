@@ -241,6 +241,10 @@ class Pipeline:
         payload = build_site_payload(self.store, self.artifacts, self.reports, self.s)
         path = out / "site.json"
         path.write_text(json.dumps(payload, separators=(",", ":"), default=str))
+        from gridpulse.webexport import price_history
+
+        hist = price_history(self.store.read("prices"), self.tz)
+        (out / "history.json").write_text(json.dumps(hist, separators=(",", ":")))
         return path
 
 

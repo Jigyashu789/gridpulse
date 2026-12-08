@@ -117,3 +117,27 @@ def test_briefing_template_fallback_without_key(monkeypatch):
     fc = pd.DataFrame({"p10": 5.0, "p50": np.linspace(10, 100, 24), "p90": 120.0}, index=idx)
     out = make_briefing(fc, "Europe/Berlin", LLMSettings())
     assert out["source"] == "template" and "2026-12-09" in out["text"]
+
+
+def test_error_paths_scenarios_and_cvar():
+    import numpy as np
+
+    from gridpulse.risk import cvar, error_paths, scenarios
+    idx = pd.date_range("2026-11-30T23:00", periods=72, freq="1h", tz="UTC")
+    pred = pd.DataFrame({"p10": 80.0, "p50": 100.0, "p90": 120.0, "y": 110.0}, index=idx)
+    days, paths = error_paths(pred, "Europe/Berlin")
+    assert len(days) == 3 and paths.shape == (3, 24)
+    assert np.allclose(paths, 0.25)                       # (110 - 100) / 40
+    sc = scenarios([80] * 24, [100] * 24, [120] * 24, paths)
+    assert np.allclose(sc, 110.0)
+    assert cvar(np.arange(10.0), 0.9) == 9.0 and cvar(np.arange(10.0), 0.8) == 8.5
+
+
+def test_risk_calibration_on_synthetic_backtest(market):
+    from gridpulse.backtest import run_backtest
+    from gridpulse.risk import calibration
+    res = run_backtest(build_features(market), days=14, tz="Europe/Berlin", train_days=90,
+                       retrain_every=7, quantiles=(0.1, 0.5, 0.9), max_iter=60,
+                       learning_rate=0.08)
+    cal = calibration(res.predictions, "Europe/Berlin")
+    assert cal["days"] >= 13 and 0.0 <= cal["coverage_80"] <= 1.0

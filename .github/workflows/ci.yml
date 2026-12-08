@@ -12,7 +12,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -e ".[dev,api]"
+      - run: pip install -e ".[dev,api,mcp]"
       - run: ruff check .
       - run: pytest -q
       - uses: actions/setup-node@v4

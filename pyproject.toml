@@ -23,11 +23,13 @@ dependencies = [
 llm = ["openai>=1.40"]
 api = ["fastapi>=0.110", "uvicorn[standard]>=0.29"]
 ui = ["streamlit>=1.35", "altair>=5"]
-all = ["gridpulse[llm,api,ui]"]
+mcp = ["mcp>=1.2"]
+all = ["gridpulse[llm,api,ui,mcp]"]
 dev = ["pytest>=8.0", "ruff>=0.5", "httpx>=0.27"]
 
 [project.scripts]
 gridpulse = "gridpulse.pipeline:main"
+gridpulse-mcp = "gridpulse.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

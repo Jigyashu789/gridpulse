@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid capacity advisor — GridPulse</title>
+<meta name="description" content="How many kW should your depot book? Replays a year of real prices for your fleet under today's demand charge and the capacity-price model proposed for 2029.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="landing.css">
+<link rel="stylesheet" href="planner.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+<script src="planner-core.js" defer></script>
+<script src="capacity-core.js" defer></script>
+<script src="markets.js" defer></script>
+<script src="capacity.js" defer></script>
+</head>
+<body>
+<nav class="wrap nav">
+  <a class="brand" href="/"><span class="bolt">⚡</span> GridPulse</a>
+  <span class="links"><a href="/planner">Fleet planner</a><a href="/capacity" aria-current="page">Capacity advisor</a><a href="/dashboard">Dashboard</a><a class="btn sm" href="/#pilot">Start a pilot</a></span>
+</nav>
+
+<header class="wrap">
+  <h1 class="dash-title">Grid capacity advisor</h1>
+  <p class="tag">How much grid capacity does your depot really need? We replay your fleet over up to a year of real day-ahead prices, re-optimising every night, and price the connection under today's demand charge and under the capacity-price model Germany's regulator has proposed for 2029.</p>
+  <p class="meta" id="meta">Loading price history…</p>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <div class="planner-top">
+      <label>Market <select id="market"></select></label>
+      <label>Physical connection <span><input type="number" id="conn" value="250" min="10" step="10"> kW</span></label>
+      <label>Nights to replay <select id="nights"><option value="90">last 90</option><option value="180" selected>last 180</option><option value="365">last 365</option></select></label>
+      <label class="tog"><input type="checkbox" id="weekdays"> no charging on Fri &amp; Sat nights</label>
+    </div>
+    <p class="fine" id="fleetNote"></p>
+    <div class="tariffs">
+      <fieldset><legend>Today: demand charge</legend>
+        <label>Demand charge <span><input type="number" id="lp" value="20" step="1"> €/kW/yr</span></label>
+        <label>Grid energy rate <span><input type="number" id="ap" value="5.5" step="0.1"> ct/kWh</span></label>
+      </fieldset>
+      <fieldset><legend>From 2029 (AgNes draft): booked capacity</legend>
+        <label>Capacity price <span><input type="number" id="cp" value="40" step="1"> €/kW/yr</span></label>
+        <label>Grid energy rate within capacity <span><input type="number" id="ap1" value="4" step="0.1"> ct/kWh</span></label>
+        <label>Rate above capacity <span><input type="number" id="ovr" value="250" min="100" step="10"> % of normal</span></label>
+      </fieldset>
+    </div>
+    <p class="fine">Tariff values are editable examples — use your grid operator's price sheet. The capacity model is a draft (BNetzA AgNes consultation 2026; the draft sets the rate above the booked capacity at 200–350% of the normal rate; final rules and prices are not yet known). Only the fleet's charging load is modelled; add other site load to your booking separately.</p>
+    <button class="btn" id="run" type="button">Run analysis</button> <span class="fine" id="progress"></span>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card">
+    <div class="card-h"><h2>Annual cost by booked capacity / peak limit</h2><span class="hint" id="chartMeta"></span></div>
+    <div class="chart tall"><canvas id="capChart"></canvas></div>
+    <p class="fine" id="insight"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>All options</h2></div>
+    <div class="table-wrap"><table class="fleet result-table" id="table"></table></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Every night is optimised with the same exact min-cost-flow planner as the fleet planner, using hindsight day-ahead prices; real results also depend on forecast accuracy (see the planner's cost-at-risk).</p>
+  <p>Data: <a href="https://www.energy-charts.info" rel="noopener">Energy-Charts</a> (Fraunhofer ISE, CC BY 4.0)</p>
+</footer>
+</body>
+</html>

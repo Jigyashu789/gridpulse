@@ -17,7 +17,7 @@
 <body>
 <nav class="wrap nav">
   <a class="brand" href="/"><span class="bolt">⚡</span> GridPulse</a>
-  <span class="links"><a href="#how">How it works</a><a href="#roi">Savings</a><a href="/planner">Fleet planner</a><a href="/dashboard">Dashboard</a><a href="#pricing">Pricing</a><a class="btn sm" href="#pilot">Start a pilot</a></span>
+  <span class="links"><a href="#roi">Savings</a><a href="/planner">Fleet planner</a><a href="/capacity">Capacity advisor</a><a href="/dashboard">Dashboard</a><a href="#pricing">Pricing</a><a class="btn sm" href="#pilot">Start a pilot</a></span>
 </nav>
 
 <header class="wrap hero">
@@ -54,6 +54,16 @@
     </div>
   </section>
 
+  <section class="section" id="different">
+    <h2>What only GridPulse does</h2>
+    <div class="steps four">
+      <div><span class="n">€</span><h3>Cost at risk</h3><p>Every plan comes with its 80% cost range and worst-case average, from replaying real forecast misses. Choose cheapest-on-average or protection against price spikes. Calibrated on held-out days.</p><a href="/planner">Try it →</a></div>
+      <div><span class="n">kW</span><h3>Grid capacity advisor</h3><p>Germany is moving business grid fees to booked capacity with a 200–350% surcharge above it. We replay a year of your fleet to find the booking that minimises your bill — under today's demand charge and the 2029 model.</p><a href="/capacity">Find your kW →</a></div>
+      <div><span class="n">AI</span><h3>Ask in plain words</h3><p>“Truck 2 leaves at 4.” The assistant edits the plan through tools and the optimiser computes the numbers — it never makes them up. Also available to AI apps through our MCP server.</p><a href="/planner#askForm">Ask →</a></div>
+      <div><span class="n">⇄</span><h3>Straight to your chargers</h3><p>Export the plan as OCPP 1.6 or 2.0.1 charging profiles that charge-point management systems understand, or as CSV.</p><a href="/planner">Export →</a></div>
+    </div>
+  </section>
+
   <section id="roi" class="section card">
     <div class="card-h"><h2>What would your depot have saved?</h2><span class="hint" id="roiBasis"></span></div>
     <div class="roi">
@@ -81,7 +91,7 @@
         <ul><li>Live forecast dashboard, 5 markets</li><li>Fleet planner with grid limit &amp; CSV export</li><li>Next-day cheapest-hours summary</li></ul>
         <a class="btn ghost" href="/dashboard">Open dashboard</a></div>
       <div class="plan hot"><span class="badge">Most depots</span><h3>Depot</h3><div class="price">€149<small>/depot/month</small></div><p class="fine">Up to 100 vehicles</p>
-        <ul><li>Daily charging schedule by email &amp; API</li><li>Risk-averse (P90) planning</li><li>Monthly savings report vs. charging on plug-in</li><li>Forecast accuracy &amp; drift monitoring</li></ul>
+        <ul><li>Daily charging schedule by email, API &amp; OCPP</li><li>Cost-at-risk planning</li><li>Grid capacity advisor</li><li>AI assistant</li><li>Monthly savings report vs. charging on plug-in</li></ul>
         <a class="btn" href="#pilot" data-plan="Depot">Start a 30-day pilot</a></div>
       <div class="plan"><h3>Fleet</h3><div class="price">Custom</div><p class="fine">Multiple depots &amp; integrations</p>
         <ul><li>Everything in Depot</li><li>Integration with your charge-point backend (OCPP / CPMS)</li><li>Per-depot grid connection limits</li><li>Additional European bidding zones on request</li></ul>
