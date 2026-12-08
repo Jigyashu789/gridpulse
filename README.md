@@ -10,7 +10,25 @@ every day after the day-ahead auction, retrains when the model is stale, publish
 next-day forecast, scores yesterday's forecast against actual prices and raises a drift alert
 when live error degrades.
 
-**Live dashboard:** _VERCEL_URL_
+**Live:** _VERCEL_URL_ (product site) · _VERCEL_URL_/dashboard (live market dashboard)
+
+## Product
+
+GridPulse is packaged as a service for **EV fleets and depots**: delivery vans, buses and
+service fleets that sit plugged in overnight and today charge the moment they arrive.
+
+- **Landing page** with an ROI calculator that replays the last two weeks of real day-ahead
+  prices for the visitor's fleet (vehicles, kWh per night, charger power, plug-in and
+  departure times), comparing charge-on-plug-in with the GridPulse schedule. For example,
+  20 vans × 60 kWh at 11 kW, parked 18:00–06:00: about 31% lower energy cost on late
+  Nov – early Dec 2026 prices.
+- **Pilot pricing**: Starter (free dashboard and planner), Depot (€149 per depot per month:
+  daily schedule by email and API, risk-averse planning, monthly savings report), Fleet
+  (custom: CPMS/OCPP integration, multiple sites and bidding zones).
+- **Pilot sign-up** posts to a serverless function (`api/lead.js`) that validates the request,
+  drops bots via a honeypot and forwards it to a webhook (`LEAD_WEBHOOK_URL`, e.g. a Slack
+  or Discord channel). No customer data is stored in the repository.
+
 
 ## Why
 
@@ -126,7 +144,8 @@ src/gridpulse/
   webexport.py    JSON bundle for the static dashboard
   pipeline.py     CLI: backfill · ingest · train · forecast · evaluate · backtest · daily
   api/            FastAPI service
-web/              static dashboard deployed on Vercel (data/site.json written by the pipeline)
+web/              product site (index) and live dashboard, deployed on Vercel
+api/lead.js       serverless pilot sign-up handler
 app/              Streamlit dashboard for local use
 .github/workflows CI and the scheduled data pipeline
 ```
