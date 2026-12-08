@@ -114,6 +114,16 @@ intervals collapsed. Normalising by the trailing level and volatility cut the er
 and conformal calibration restored interval coverage close to nominal without hurting
 point accuracy.
 
+All five markets, same model and settings, backtests generated on 8 Dec 2026:
+
+| Market | Mean price (€/MWh) | MAE | Best naive MAE | Error reduction | P10–P90 coverage | Savings capture (naive) |
+|---|---|---|---|---|---|---|
+| Germany–Luxembourg | 225 | **42.8** | 55.4 | 23% | 78% | **90%** (79%) |
+| Netherlands | 223 | **43.1** | 54.7 | 21% | 73% | **90%** (77%) |
+| Belgium | 222 | **40.7** | 47.3 | 14% | 76% | **86%** (83%) |
+| Austria | 265 | **35.7** | 41.5 | 14% | 76% | **89%** (82%) |
+| France | 207 | **41.7** | 49.4 | 16% | 74% | **85%** (82%) |
+
 **Decision value** (4 MWh per day at up to 1 MW, scheduled on the forecast, paid at actual
 prices): €15,575 saved over 60 days against an 08:00-start routine (27.6%), capturing
 **90.4%** of the perfect-foresight saving. Scheduling on the naive forecast captures 79.5%.
