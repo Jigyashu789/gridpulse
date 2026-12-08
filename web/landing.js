@@ -18,7 +18,7 @@ function hero(d) {
   const f = d.forecast; if (!f) return;
   const h = f.hours, p = h.map((x) => x.p50);
   const iMin = p.indexOf(Math.min(...p)), iMax = p.indexOf(Math.max(...p));
-  $("hZone").textContent = d.bidding_zone; $("hDay").textContent = "· " + f.market_day;
+  $("hDay").textContent = "· " + f.market_day;
   $("hCheap").textContent = `${hhmm(h[iMin].time)} · ${p[iMin].toFixed(0)} €/MWh`;
   $("hDear").textContent = `${hhmm(h[iMax].time)} · ${p[iMax].toFixed(0)} €/MWh`;
   $("hSpread").textContent = `${(p[iMax] - p[iMin]).toFixed(0)} €/MWh`;
@@ -97,11 +97,14 @@ function leadForm() {
 
 async function main() {
   leadForm();
-  try {
-    const d = await (await fetch("data/DE-LU/site.json", { cache: "no-cache" })).json();
-    TZ = d.timezone || TZ;
-    hero(d); proof(d); roi(d);
-    ["rVans", "rKwh", "rKw", "rIn", "rOut"].forEach((id) => $(id).addEventListener("input", () => roi(d)));
-  } catch (e) { console.warn("site data unavailable", e); }
+  let current = null;
+  ["rVans", "rKwh", "rKw", "rIn", "rOut"].forEach((id) => $(id).addEventListener("input", () => current && roi(current)));
+  await window.GPMarkets.bind($("market"), async (zone) => {
+    try {
+      const d = await window.GPMarkets.site(zone);
+      TZ = d.timezone || TZ; current = d;
+      hero(d); proof(d); roi(d);
+    } catch (e) { console.warn("site data unavailable", e); }
+  });
 }
 document.addEventListener("DOMContentLoaded", main);

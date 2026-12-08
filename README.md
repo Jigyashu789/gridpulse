@@ -1,6 +1,7 @@
 # ⚡ GridPulse
 
-Day-ahead electricity price forecasting for the German–Luxembourg bidding zone (DE-LU), with
+Day-ahead electricity price forecasting for five European bidding zones (Germany–Luxembourg,
+Netherlands, Belgium, Austria, France), with
 probabilistic forecasts (P10 / P50 / P90) and a scheduler that moves flexible loads — EV fleet
 charging, batch processes, heat-pump buffers — into the cheapest hours and reports the €
 and CO₂ saved.
@@ -10,7 +11,7 @@ every day after the day-ahead auction, retrains when the model is stale, publish
 next-day forecast, scores yesterday's forecast against actual prices and raises a drift alert
 when live error degrades.
 
-**Live:** [gridpulse-ev.vercel.app](https://gridpulse-ev.vercel.app) (product site) · [/dashboard](https://gridpulse-ev.vercel.app/dashboard) (live market dashboard)
+**Live:** [gridpulse-ev.vercel.app](https://gridpulse-ev.vercel.app) (product site) · [/planner](https://gridpulse-ev.vercel.app/planner) (fleet planner) · [/dashboard](https://gridpulse-ev.vercel.app/dashboard) (live market dashboard)
 
 ## Product
 
@@ -22,6 +23,18 @@ service fleets that sit plugged in overnight and today charge the moment they ar
   departure times), comparing charge-on-plug-in with the GridPulse schedule. For example,
   20 vans × 60 kWh at 11 kW, parked 18:00–06:00: about 31% lower energy cost on late
   Nov – early Dec 2026 prices.
+- **Fleet planner** (`/planner`): enter each vehicle's plug-in time, departure, energy need
+  and charger power plus the depot's grid-connection limit. The plan is solved exactly as a
+  **min-cost flow** (source → vehicle [kWh needed] → hour [charger kW while plugged in] →
+  sink [grid limit, cost = price]) with successive shortest paths, so negative prices are
+  handled and the connection is never exceeded. Tonight's hours use the already-published
+  day-ahead prices, tomorrow's the forecast (optionally the pessimistic P90). It reports
+  per-vehicle schedules, unmet energy when the limit or plug-in window is too tight, the peak
+  an unmanaged depot would draw, and the saving against first-come-first-served charging at
+  equal delivered energy; the plan exports as CSV. The optimiser is unit-tested in Node
+  (`tests/js`).
+- **Five markets** with a shared selector on every page; each market has its own weather
+  drivers, holiday calendar, model, backtest and daily forecast.
 - **Pilot pricing**: Starter (free dashboard and planner), Depot (€149 per depot per month:
   daily schedule by email and API, risk-averse planning, monthly savings report), Fleet
   (custom: CPMS/OCPP integration, multiple sites and bidding zones).
@@ -60,7 +73,8 @@ flowchart LR
 
 | Layer | Implementation |
 |---|---|
-| Data sources | Energy-Charts (Fraunhofer ISE) day-ahead prices and public net generation; Open-Meteo weather forecasts at 10 points weighted by role (wind, solar, demand) |
+| Data sources | Energy-Charts (Fraunhofer ISE) day-ahead prices and public net generation; Open-Meteo weather forecasts at 7–10 points per market, aggregated by role (wind, solar, demand) |
+| Markets | DE-LU, NL, BE, AT, FR, configured in `config/settings.yaml`; each market gets its own `data/<zone>`, `artifacts/<zone>`, `reports/<zone>` and `web/data/<zone>` and is processed independently so one failing source does not block the others |
 | Ingestion | Per-endpoint throttling for the API rate limit, `Retry-After` handling, v1/v2 payload parsing, 15-minute → hourly resampling |
 | Features | Price lags 24/48/168 h, rolling stats shifted by 24 h, wind power index (v³ capped at rated speed), solar radiation, heating degrees, lagged generation mix, local-time calendar, German public holidays |
 | Model | `HistGradientBoostingRegressor` with quantile loss, one model per quantile. Prices are modelled relative to the trailing weekly level and volatility, z = (price − level) / scale, so the trees keep working through regime shifts |
@@ -81,9 +95,9 @@ features by 48 hours, and weather enters as the forecast that was available at t
 
 ## Results
 
-Rolling-origin backtest on real DE-LU data, 60 market days (1,440 hours) ending 8 Dec 2026,
+Germany–Luxembourg: rolling-origin backtest on real data, 60 market days (1,440 hours) ending 8 Dec 2026,
 model retrained weekly on the trailing 365 days. The weekly workflow regenerates
-[`reports/backtest.md`](reports/backtest.md).
+`reports/<zone>/backtest.md` for every market ([DE-LU](reports/DE-LU/backtest.md)).
 
 | | MAE (€/MWh) | RMSE | P10–P90 coverage |
 |---|---|---|---|
@@ -113,8 +127,9 @@ paid at actual prices.
 ```bash
 pip install -e ".[all,dev]"
 gridpulse demo                      # synthetic market, no network needed
-gridpulse backfill && gridpulse daily   # live data
-gridpulse backtest
+gridpulse daily                     # all markets; new markets backfill automatically
+gridpulse daily --market NL         # one market
+gridpulse backtest --market all
 python -m http.server -d web 8080      # static dashboard (after `gridpulse daily`)
 streamlit run app/streamlit_app.py
 uvicorn gridpulse.api.main:app
@@ -141,10 +156,10 @@ src/gridpulse/
   optimize.py     load scheduler, cost and CO₂ accounting
   monitoring.py   live scoring and drift checks
   briefing.py     fact extraction and optional LLM rewrite
-  webexport.py    JSON bundle for the static dashboard
+  webexport.py    per-market JSON bundle (forecast, planning horizon, backtest, market)
   pipeline.py     CLI: backfill · ingest · train · forecast · evaluate · backtest · daily
   api/            FastAPI service
-web/              product site (index) and live dashboard, deployed on Vercel
+web/              product site, fleet planner (planner-core.js: min-cost flow) and dashboard, on Vercel
 api/lead.js       serverless pilot sign-up handler
 app/              Streamlit dashboard for local use
 .github/workflows CI and the scheduled data pipeline
@@ -155,7 +170,9 @@ app/              Streamlit dashboard for local use
 - Carbon intensity for the scheduler uses yesterday's same-hour value as a proxy; a dedicated
   intensity forecast would be more accurate.
 - Emission factors are production-based (no imports/exports accounting).
-- Prices are modelled hourly; the market clears in 15-minute products.
+- Prices are modelled hourly; the market clears in 15-minute products. The fleet planner
+  also works in whole hours.
+- Holiday calendars cover nationwide holidays only (no regional ones).
 - Conformal calibration assumes the recent four weeks are representative; coverage can dip
   right after an abrupt shift until the calibration window catches up.
 - Point accuracy is bounded by the weather forecast and by fuel-price shocks the model only

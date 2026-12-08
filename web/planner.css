@@ -1,0 +1,23 @@
+.planner-top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; margin-bottom: 12px; }
+.planner-top label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 3px; }
+.planner-top label span { color: var(--text); font-size: 14px; }
+.planner-top .tog { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 14px; padding-bottom: 6px; }
+.planner-top .spacer { flex: 1; }
+select, .fleet input { background: #0f141b; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.planner-top input[type=number] { width: 90px; background: #0f141b; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.table-wrap { overflow-x: auto; }
+table.fleet { width: 100%; border-collapse: collapse; font-size: 14px; }
+.fleet th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.fleet td { padding: 5px 8px; border-bottom: 1px solid rgba(38,48,64,.6); white-space: nowrap; }
+.fleet td input { width: 76px; }
+.fleet td input.name { width: 150px; }
+.fleet .unit { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.fleet .del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; }
+.fleet .del:hover { color: var(--red); }
+.fleet .sw-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+.result-table td.num, .result-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.result-table tr.total td { font-weight: 650; border-top: 1px solid var(--line); }
+.bad { color: var(--red); }
+.warn { color: var(--amber); margin: -6px 0 12px; min-height: 1em; }
+.sw.limit { border-top: 2px dashed var(--red); height: 0; }
+.nav .links a[aria-current=page] { color: var(--text); }

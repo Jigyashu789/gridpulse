@@ -11,28 +11,29 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="landing.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+<script src="markets.js" defer></script>
 <script src="landing.js" defer></script>
 </head>
 <body>
 <nav class="wrap nav">
   <a class="brand" href="/"><span class="bolt">⚡</span> GridPulse</a>
-  <span class="links"><a href="#how">How it works</a><a href="#roi">Savings</a><a href="#pricing">Pricing</a><a href="/dashboard">Live dashboard</a><a class="btn sm" href="#pilot">Start a pilot</a></span>
+  <span class="links"><a href="#how">How it works</a><a href="#roi">Savings</a><a href="/planner">Fleet planner</a><a href="/dashboard">Dashboard</a><a href="#pricing">Pricing</a><a class="btn sm" href="#pilot">Start a pilot</a></span>
 </nav>
 
 <header class="wrap hero">
   <div>
-    <p class="eyebrow">For EV fleets &amp; depots in Germany</p>
+    <p class="eyebrow">For EV fleets &amp; depots · Germany, Netherlands, Belgium, Austria, France</p>
     <h1>Charge your fleet when power is cheap — not when the vans plug in.</h1>
-    <p class="lead">German wholesale prices swing several hundred €/MWh within a single night. GridPulse forecasts tomorrow's prices every afternoon and turns them into a charging schedule for your depot, so every van still leaves full but the energy is bought in the cheapest hours.</p>
-    <div class="cta-row"><a class="btn" href="#roi">Calculate your savings</a><a class="btn ghost" href="/dashboard">See today's forecast →</a></div>
+    <p class="lead">Wholesale power prices swing several hundred €/MWh within a single night. GridPulse forecasts tomorrow's prices every afternoon and turns them into a charging schedule for your depot, so every van still leaves full but the energy is bought in the cheapest hours.</p>
+    <div class="cta-row"><a class="btn" href="#roi">Calculate your savings</a><a class="btn ghost" href="/planner">Plan tonight's charging →</a></div>
   </div>
   <div class="hero-card">
-    <div class="hc-h">Tomorrow in <b id="hZone">DE-LU</b> <span id="hDay"></span></div>
+    <div class="hc-h"><select id="market" aria-label="Market"></select> <span>tomorrow</span> <span id="hDay"></span></div>
     <div class="hc-row"><span>Cheapest hour</span><b id="hCheap">–</b></div>
     <div class="hc-row"><span>Most expensive</span><b id="hDear">–</b></div>
     <div class="hc-row"><span>Spread</span><b id="hSpread">–</b></div>
     <div class="chart mini"><canvas id="heroChart"></canvas></div>
-    <p class="fine">Live forecast, updated daily after the 12:00 CET day-ahead auction.</p>
+    <p class="fine">Live forecast, updated daily after the 12:00 CET day-ahead auction. <a href="/planner">Plan your fleet →</a></p>
   </div>
 </header>
 
@@ -48,7 +49,7 @@
     <h2>How it works</h2>
     <div class="steps">
       <div><span class="n">1</span><h3>Forecast</h3><p>Every afternoon we forecast each hour of tomorrow's day-ahead price with a likely range (P10–P90), from live market data, wind and solar forecasts and calendar effects.</p></div>
-      <div><span class="n">2</span><h3>Schedule</h3><p>You set plug-in time, departure time and the energy each vehicle needs. GridPulse finds the cheapest hours that still get every van full by departure. Risk-averse mode plans on the pessimistic forecast.</p></div>
+      <div><span class="n">2</span><h3>Schedule</h3><p>Enter each vehicle's plug-in time, departure and energy need plus your depot's grid limit. GridPulse computes the cheapest per-vehicle plan that never exceeds the connection and gets every vehicle charged by departure.</p></div>
       <div><span class="n">3</span><h3>Charge &amp; verify</h3><p>Send the schedule to your charge-point software or load it through the API. Next day we score the forecast against actual prices and report the saving you made.</p></div>
     </div>
   </section>
@@ -70,20 +71,20 @@
         <div class="chart"><canvas id="roiChart"></canvas></div>
       </div>
     </div>
-    <p class="fine">Replays every night of the last two weeks at actual German day-ahead prices: charging straight away on plug-in vs. charging in the cheapest hours before departure, then annualises. Energy cost only, which is what you save with a dynamic (spot-indexed) tariff; grid fees and taxes per kWh don't change with timing. Estimates, not a guarantee.</p>
+    <p class="fine">Replays every night of the last two weeks at the selected market's actual day-ahead prices: charging straight away on plug-in vs. charging in the cheapest hours before departure, then annualises. Energy cost only, which is what you save with a dynamic (spot-indexed) tariff; grid fees and taxes per kWh don't change with timing. Estimates, not a guarantee.</p>
   </section>
 
   <section id="pricing" class="section">
     <h2>Pilot pricing</h2>
     <div class="plans">
       <div class="plan"><h3>Starter</h3><div class="price">€0</div><p class="fine">Try it on one depot</p>
-        <ul><li>Live forecast dashboard</li><li>Interactive charging planner</li><li>Next-day cheapest-hours summary</li></ul>
+        <ul><li>Live forecast dashboard, 5 markets</li><li>Fleet planner with grid limit &amp; CSV export</li><li>Next-day cheapest-hours summary</li></ul>
         <a class="btn ghost" href="/dashboard">Open dashboard</a></div>
       <div class="plan hot"><span class="badge">Most depots</span><h3>Depot</h3><div class="price">€149<small>/depot/month</small></div><p class="fine">Up to 100 vehicles</p>
         <ul><li>Daily charging schedule by email &amp; API</li><li>Risk-averse (P90) planning</li><li>Monthly savings report vs. charging on plug-in</li><li>Forecast accuracy &amp; drift monitoring</li></ul>
         <a class="btn" href="#pilot" data-plan="Depot">Start a 30-day pilot</a></div>
       <div class="plan"><h3>Fleet</h3><div class="price">Custom</div><p class="fine">Multiple depots &amp; integrations</p>
-        <ul><li>Everything in Depot</li><li>Integration with your charge-point backend (OCPP / CPMS)</li><li>Per-depot grid connection limits</li><li>Other European bidding zones</li></ul>
+        <ul><li>Everything in Depot</li><li>Integration with your charge-point backend (OCPP / CPMS)</li><li>Per-depot grid connection limits</li><li>Additional European bidding zones on request</li></ul>
         <a class="btn ghost" href="#pilot" data-plan="Fleet">Talk to us</a></div>
     </div>
   </section>
@@ -108,7 +109,7 @@
 </main>
 
 <footer class="wrap">
-  <p>GridPulse · day-ahead price forecasts and charging schedules for the German–Luxembourg market.</p>
+  <p>GridPulse · day-ahead price forecasts and charging schedules for Germany–Luxembourg, the Netherlands, Belgium, Austria and France.</p>
   <p>Market data: <a href="https://www.energy-charts.info" rel="noopener">Energy-Charts</a> (Fraunhofer ISE, CC BY 4.0) · Weather: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> (CC BY 4.0) · <a href="https://github.com/Jigyashu789/gridpulse" rel="noopener">Source</a></p>
 </footer>
 </body>

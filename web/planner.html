@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet charging planner — GridPulse</title>
+<meta name="description" content="Plan tonight's depot charging: per-vehicle schedules that respect your grid connection and buy energy in the cheapest hours.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="landing.css">
+<link rel="stylesheet" href="planner.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+<script src="planner-core.js" defer></script>
+<script src="markets.js" defer></script>
+<script src="planner.js" defer></script>
+</head>
+<body>
+<nav class="wrap nav">
+  <a class="brand" href="/"><span class="bolt">⚡</span> GridPulse</a>
+  <span class="links"><a href="/planner" aria-current="page">Fleet planner</a><a href="/dashboard">Dashboard</a><a href="/#pricing">Pricing</a><a class="btn sm" href="/#pilot">Start a pilot</a></span>
+</nav>
+
+<header class="wrap">
+  <h1 class="dash-title">Fleet charging planner</h1>
+  <p class="tag">Tonight's charging plan for every vehicle in your depot: everyone leaves with the energy they need, the depot never draws more than its grid connection, and the energy is bought in the cheapest hours.</p>
+  <p class="meta" id="meta">Loading prices…</p>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <div class="planner-top">
+      <label>Market <select id="market"></select></label>
+      <label>Depot grid limit <span><input type="number" id="grid" value="150" min="1" step="5"> kW</span></label>
+      <label class="tog"><input type="checkbox" id="risk"> plan on pessimistic forecast (P90)</label>
+      <span class="spacer"></span>
+      <button class="btn ghost sm" id="example" type="button">Load example fleet</button>
+      <button class="btn ghost sm" id="addVehicle" type="button">+ Add vehicle</button>
+    </div>
+    <div class="table-wrap">
+      <table class="fleet" id="fleet">
+        <thead><tr><th>Vehicle</th><th>Plugs in</th><th>Leaves</th><th>Energy needed</th><th>Charger</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="fine">Plug-in from 12:00 today; a departure earlier than the plug-in time means tomorrow. Tonight's hours use the day-ahead prices already published; tomorrow's use the GridPulse forecast. Your fleet is saved in this browser only.</p>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+  <p class="warn" id="warn"></p>
+
+  <section class="card">
+    <div class="card-h"><h2>Depot load and prices</h2>
+      <span class="legend"><i class="sw p50"></i>price <i class="sw limit"></i>grid limit</span></div>
+    <div class="chart tall"><canvas id="loadChart"></canvas></div>
+    <p class="fine" id="loadNote"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>Per-vehicle schedule</h2><button class="btn sm" id="csv" type="button">Download CSV</button></div>
+    <div class="table-wrap"><table class="fleet result-table" id="perVehicle"></table></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Exact optimisation (min-cost flow) over per-vehicle availability, charger power and the depot connection limit. Costs are energy only at day-ahead prices; tomorrow's prices are forecasts.</p>
+  <p>Data: <a href="https://www.energy-charts.info" rel="noopener">Energy-Charts</a> (Fraunhofer ISE, CC BY 4.0) · <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> (CC BY 4.0)</p>
+</footer>
+</body>
+</html>

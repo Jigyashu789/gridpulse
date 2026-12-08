@@ -194,6 +194,7 @@ function renderMonitoring(d) {
   }
   const la = d.live_accuracy;
   if (la && la.day && la.day.length) {
+    $("liveChart").parentElement.style.display = "";
     draw("liveChart", { type: "line", data: { labels: la.day, datasets: [
       { label: "Model MAE", data: la.mae, borderColor: C.amber, pointRadius: 3 },
       { label: "Naive MAE", data: la.mae_naive, borderColor: C.muted, borderDash: [4, 4], pointRadius: 2 },
@@ -220,18 +221,20 @@ function renderMarket(d) {
 }
 
 async function main() {
-  try {
-    const res = await fetch("data/DE-LU/site.json", { cache: "no-cache" });
-    if (!res.ok) throw new Error(res.status);
-    const d = await res.json();
-    if (!d.forecast) throw new Error("no forecast yet");
-    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-    renderHeader(d); renderForecast(d); renderBacktest(d); renderMonitoring(d); renderMarket(d);
-    runScheduler(d);
-    ["energy", "power", "from", "to", "contig", "risk"].forEach((id) =>
-      $(id).addEventListener("input", () => runScheduler(d)));
-  } catch (e) {
-    $("meta").innerHTML = `<span class="err">Could not load the latest forecast (${e.message}).</span>`;
-  }
+  let current = null;
+  ["energy", "power", "from", "to", "contig", "risk"].forEach((id) =>
+    $(id).addEventListener("input", () => current && runScheduler(current)));
+  await window.GPMarkets.bind($("market"), async (zone) => {
+    try {
+      const d = await window.GPMarkets.site(zone);
+      if (!d.forecast) throw new Error("no forecast yet");
+      current = d;
+      Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+      renderHeader(d); renderForecast(d); renderBacktest(d); renderMonitoring(d); renderMarket(d);
+      runScheduler(d);
+    } catch (e) {
+      $("meta").innerHTML = `<span class="err">Could not load the latest forecast (${e.message}).</span>`;
+    }
+  });
 }
 document.addEventListener("DOMContentLoaded", main);
