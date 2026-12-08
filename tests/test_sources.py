@@ -91,3 +91,25 @@ def test_pipeline_refuses_markets_without_open_licence(tmp_path, monkeypatch):
     with pytest.raises(PermissionError):
         p._prices(date(2026, 12, 1), date(2026, 12, 2))
     assert "Private" in (tmp_path / "d" / "license.json").read_text()
+
+
+def test_generation_keeps_available_chunks(monkeypatch):
+    from datetime import date
+
+    from gridpulse.sources.energy_charts import EnergyChartsClient
+    ec = EnergyChartsClient(session=object())
+    calls = []
+
+    def fake_get(endpoint, params):
+        calls.append(params["start"])
+        if params["start"] >= "2026-11-01":
+            raise RuntimeError("404")
+        idx = pd.date_range(params["start"], periods=2, freq="1h", tz="UTC")
+        return pd.DataFrame({"Wind onshore": [1.0, 2.0], "Load": [5.0, 5.0]}, index=idx)
+
+    monkeypatch.setattr(ec, "_get", fake_get)
+    gen = ec.generation("dk", date(2026, 9, 1), date(2026, 12, 8), chunk_days=31)
+    assert len(calls) == 4 and not gen.empty
+    monkeypatch.setattr(ec, "_get", lambda e, p: (_ for _ in ()).throw(RuntimeError("404")))
+    with pytest.raises(RuntimeError):
+        ec.generation("dk", date(2026, 11, 1), date(2026, 12, 8))

@@ -153,8 +153,8 @@ intervals collapsed. Normalising by the trailing level and volatility cut the er
 and conformal calibration restored interval coverage close to nominal without hurting
 point accuracy.
 
-First five markets, same model and settings, backtests generated on 8 Dec 2026 (the ten
-markets added later are backtested by the same pipeline; see `reports/<zone>/backtest.md`):
+All 15 markets, same model and settings, ~60-day rolling-origin backtests generated on
+8 Dec 2026 (`reports/<zone>/backtest.md`):
 
 | Market | Mean price (€/MWh) | MAE | Best naive MAE | Error reduction | P10–P90 coverage | Savings capture (naive) |
 |---|---|---|---|---|---|---|
@@ -163,6 +163,16 @@ markets added later are backtested by the same pipeline; see `reports/<zone>/bac
 | Belgium | 222 | **40.7** | 47.3 | 14% | 76% | **86%** (83%) |
 | Austria | 265 | **35.7** | 41.5 | 14% | 76% | **89%** (82%) |
 | France | 207 | **41.7** | 49.4 | 16% | 74% | **85%** (82%) |
+| Switzerland | 253 | **21.6** | 26.6 | 19% | 78% | **93%** (89%) |
+| Czechia | 243 | **47.3** | 51.0 | 7% | 74% | **82%** (80%) |
+| Denmark West | 218 | **45.1** | 56.1 | 20% | 80% | **84%** (80%) |
+| Denmark East | 224 | **48.0** | 60.0 | 20% | 78% | **89%** (79%) |
+| Hungary | 279 | **41.6** | 52.2 | 20% | 77% | **85%** (77%) |
+| Italy North | 253 | **19.8** | 23.8 | 17% | 76% | **90%** (85%) |
+| Norway South-West | 190 | **27.3** | 30.0 | 9% | 82% | **80%** (78%) |
+| Poland | 231 | **58.3** | 88.3 | 34% | 80% | **75%** (49%) |
+| Sweden South | 211 | **47.8** | 61.9 | 23% | 78% | **82%** (70%) |
+| Slovenia | 266 | **37.9** | 43.9 | 14% | 75% | **87%** (82%) |
 
 **Decision value** (4 MWh per day at up to 1 MW, scheduled on the forecast, paid at actual
 prices): €15,575 saved over 60 days against an 08:00-start routine (27.6%), capturing

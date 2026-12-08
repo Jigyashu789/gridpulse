@@ -354,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
                                      formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("command", choices=COMMANDS)
     parser.add_argument("--market", default="all",
-                        help="bidding zone (e.g. DE-LU, NL) or 'all' (default)")
+                        help="bidding zone(s), comma-separated (e.g. DE-LU or DK1,DK2), or 'all'")
     parser.add_argument("--days", type=int, default=None, help="backfill days")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -371,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result, indent=2, default=str))
         return 0
 
-    zones = settings.zones if args.market == "all" else [args.market]
+    zones = settings.zones if args.market == "all" else [z.strip() for z in args.market.split(",")]
     failures: dict[str, str] = {}
     for zone in zones:
         pipe = Pipeline(settings.for_market(zone))

@@ -189,12 +189,17 @@ class EnergyChartsClient:
         return to_hourly(s.to_frame("price"))["price"]
 
     def generation(self, country: str, start: date, end: date, chunk_days: int = 7) -> pd.DataFrame:
-        parts = []
+        parts, failed = [], []
         for a, b in self._chunks(start, end, chunk_days):
-            frame = self._get(
-                "public_power", {"country": country, "start": a.isoformat(), "end": b.isoformat()}
-            )
-            parts.append(canonical_generation(frame))
+            try:  # keep what is available: some countries lag or have gaps
+                params = {"country": country, "start": a.isoformat(), "end": b.isoformat()}
+                frame = self._get("public_power", params)
+                parts.append(canonical_generation(frame))
+            except RuntimeError as err:
+                failed.append(f"{a}..{b}")
+                logger.warning("generation %s %s..%s unavailable: %s", country, a, b, err)
+        if not parts:
+            raise RuntimeError(f"no generation data for {country} ({len(failed)} chunks failed)")
         gen = pd.concat(parts).sort_index()
         gen = gen[~gen.index.duplicated(keep="last")]
         return add_mix_metrics(to_hourly(gen))
