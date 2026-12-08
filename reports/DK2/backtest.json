@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-12-08T11:29:16.568858+00:00",
+  "bidding_zone": "DK2",
+  "summary": {
+    "days": 60,
+    "hours": 1440,
+    "mae_model": 48.0243,
+    "rmse_model": 74.217,
+    "mae_naive24": 59.9562,
+    "mae_snaive": 71.6614,
+    "coverage_p10_p90": 0.7785,
+    "pinball_p10": 10.6159,
+    "pinball_p90": 14.4076,
+    "mean_price": 223.6956,
+    "skill_vs_best_naive": 0.199,
+    "decision": {
+      "job": "4.0 MWh/day at <= 1.0 MW",
+      "days": 60,
+      "saving_vs_routine_eur": 16530.62750000001,
+      "saving_vs_routine_pct": 29.139580342511938,
+      "savings_capture": 0.8852311641485886,
+      "savings_capture_naive": 0.7939015885761852
+    }
+  }
+}

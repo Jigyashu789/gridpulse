@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-12-08T11:44:22.297242+00:00",
+  "bidding_zone": "HU",
+  "summary": {
+    "days": 59,
+    "hours": 1416,
+    "mae_model": 41.5923,
+    "rmse_model": 68.1126,
+    "mae_naive24": 52.1842,
+    "mae_snaive": 54.0273,
+    "coverage_p10_p90": 0.7747,
+    "pinball_p10": 9.4451,
+    "pinball_p90": 13.2421,
+    "mean_price": 279.3371,
+    "skill_vs_best_naive": 0.203,
+    "decision": {
+      "job": "4.0 MWh/day at <= 1.0 MW",
+      "days": 59,
+      "saving_vs_routine_eur": 13194.234999999993,
+      "saving_vs_routine_pct": 20.700074921515174,
+      "savings_capture": 0.8541814183891417,
+      "savings_capture_naive": 0.7702424653124453
+    }
+  }
+}

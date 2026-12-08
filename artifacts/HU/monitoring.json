@@ -1,0 +1,10 @@
+{
+  "evaluated_at": "2026-12-08T11:43:11.756365+00:00",
+  "live": {
+    "status": "no_scored_forecasts"
+  },
+  "drift": {
+    "alert": false,
+    "reason": "insufficient data"
+  }
+}
