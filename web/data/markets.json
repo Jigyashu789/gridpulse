@@ -12,29 +12,29 @@
       "zone": "NL",
       "name": "Netherlands",
       "timezone": "Europe/Amsterdam",
-      "available": false,
-      "market_day": null
+      "available": true,
+      "market_day": "2026-12-09"
     },
     {
       "zone": "BE",
       "name": "Belgium",
       "timezone": "Europe/Brussels",
-      "available": false,
-      "market_day": null
+      "available": true,
+      "market_day": "2026-12-09"
     },
     {
       "zone": "AT",
       "name": "Austria",
       "timezone": "Europe/Vienna",
-      "available": false,
-      "market_day": null
+      "available": true,
+      "market_day": "2026-12-09"
     },
     {
       "zone": "FR",
       "name": "France",
       "timezone": "Europe/Paris",
-      "available": false,
-      "market_day": null
+      "available": true,
+      "market_day": "2026-12-09"
     }
   ]
 }
