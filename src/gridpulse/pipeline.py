@@ -1,0 +1,295 @@
+"""GridPulse pipeline CLI (run by GitHub Actions on a schedule, or locally).
+
+    gridpulse backfill     # first run: ~1 year of prices, generation, archived weather forecasts
+    gridpulse ingest       # incremental update + latest weather forecast
+    gridpulse train        # fit P10/P50/P90 models on the rolling window
+    gridpulse forecast     # forecast the next unpublished market day, log it, write briefing
+    gridpulse evaluate     # score past forecasts against actual prices, drift check
+    gridpulse backtest     # rolling-origin backtest -> reports/
+    gridpulse daily        # ingest -> (re)train if stale -> forecast -> evaluate
+    gridpulse demo         # same as daily on synthetic data (no network)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from gridpulse.backtest import run_backtest
+from gridpulse.briefing import make_briefing
+from gridpulse.config import Settings, load_settings
+from gridpulse.features import build_features, complete_hourly, feature_columns, market_day_index
+from gridpulse.models.forecaster import PriceForecaster, seasonal_naive
+from gridpulse.monitoring import drift_check, live_metrics, score_forecast_log
+from gridpulse.optimize import Job, plan
+from gridpulse.storage import TimeSeriesStore
+
+logger = logging.getLogger("gridpulse")
+
+
+class Pipeline:
+    def __init__(self, settings: Settings, store: TimeSeriesStore | None = None,
+                 artifacts: Path | None = None, reports: Path | None = None) -> None:
+        self.s = settings
+        self.store = store or TimeSeriesStore(settings.path(settings.data.dir))
+        self.artifacts = artifacts or settings.path(settings.model.dir)
+        self.reports = reports or settings.path("reports")
+        self.artifacts.mkdir(parents=True, exist_ok=True)
+        self.reports.mkdir(parents=True, exist_ok=True)
+        self.tz = settings.market.timezone
+
+    # ----------------------------------------------------------------- data
+    def _clients(self):
+        from gridpulse.sources.energy_charts import EnergyChartsClient
+        from gridpulse.sources.open_meteo import OpenMeteoClient
+
+        return EnergyChartsClient(), OpenMeteoClient(self.s.weather.points)
+
+    def backfill(self, days: int | None = None) -> None:
+        days = days or self.s.data.backfill_days
+        ec, om = self._clients()
+        end = date.today() + timedelta(days=1)
+        start = end - timedelta(days=days)
+        self.store.upsert("prices", ec.prices(self.s.market.bidding_zone, start, end))
+        yesterday = date.today() - timedelta(days=1)
+        self.store.upsert("weather", om.historical_forecast(start, yesterday))
+        try:
+            self.store.upsert("generation", ec.generation(self.s.market.country, start,
+                                                          date.today(), chunk_days=31))
+        except Exception as err:  # generation is optional; prices + weather are enough
+            logger.warning("generation backfill failed: %s", err)
+
+    def ingest(self) -> None:
+        ec, om = self._clients()
+        today = date.today()
+        prices = self.store.read("prices")
+        start = (prices.index.max().date() - timedelta(days=2)) if not prices.empty \
+            else today - timedelta(days=self.s.data.backfill_days)
+        self.store.upsert("prices", ec.prices(self.s.market.bidding_zone, start,
+                                              today + timedelta(days=1)))
+        self.store.upsert("weather", om.forecast(past_days=7, forecast_days=3))
+        try:
+            self.store.upsert("generation", ec.generation(self.s.market.country,
+                                                          today - timedelta(days=4), today))
+        except Exception as err:
+            logger.warning("generation ingest failed: %s", err)
+
+    def hourly_frame(self, until: pd.Timestamp | None = None) -> pd.DataFrame:
+        prices = self.store.read("prices")
+        if prices.empty:
+            raise RuntimeError("No price data. Run `gridpulse backfill` (or `gridpulse demo`).")
+        frame = prices[["price"]]
+        for name in ("weather", "generation"):
+            other = self.store.read(name)
+            if not other.empty:
+                frame = frame.join(other.drop(columns=["price"], errors="ignore"), how="outer")
+        return complete_hourly(frame.sort_index(), end=until)
+
+    def next_market_day(self) -> pd.Timestamp:
+        """First local day whose prices are not yet published."""
+        prices = self.store.read("prices")["price"].dropna()
+        last_local = prices.index.max().tz_convert(self.tz)
+        last_day = last_local.normalize()
+        if last_local.hour < 23:  # partial last day: treat it as unpublished
+            return last_day.tz_localize(None)
+        return (last_day + pd.Timedelta(days=1)).tz_localize(None)
+
+    # ----------------------------------------------------------------- model
+    def train(self) -> PriceForecaster:
+        feats = build_features(self.hourly_frame(), self.tz, self.s.market.holidays)
+        cutoff = feats.index.max() - pd.Timedelta(days=self.s.model.train_days)
+        train = feats[(feats.index >= cutoff) & feats["price"].notna()]
+        model = PriceForecaster(self.s.model.quantiles, self.s.model.max_iter,
+                                self.s.model.learning_rate)
+        model.fit(train[feature_columns(feats)], train["price"])
+        bt = self.reports / "backtest.json"
+        if bt.exists() and model.card:
+            model.card.backtest = json.loads(bt.read_text()).get("summary", {})
+        model.save(self.artifacts / "model")
+        logger.info("trained on %d rows (%s .. %s)", len(train), train.index.min(),
+                    train.index.max())
+        return model
+
+    def model_age_days(self) -> float | None:
+        card = self.artifacts / "model" / "model_card.json"
+        if not card.exists():
+            return None
+        trained = datetime.fromisoformat(json.loads(card.read_text())["trained_at"])
+        return (datetime.now(timezone.utc) - trained).total_seconds() / 86400
+
+    def forecast(self, job: Job | None = None) -> dict:
+        model = PriceForecaster.load(self.artifacts / "model")
+        day = self.next_market_day()
+        idx = market_day_index(day, self.tz)
+        feats = build_features(self.hourly_frame(until=idx[-1]), self.tz,
+                               self.s.market.holidays)
+        day_feats = feats.reindex(idx)
+        fc = model.predict(day_feats[feature_columns(feats)])
+        fc["naive"] = seasonal_naive(feats).reindex(idx)
+        issued = pd.Timestamp.now(tz="UTC").floor("min")
+
+        log = fc.reset_index(names="target_time")
+        log.insert(0, "issued_at", issued)
+        self.store.append_log("forecast_log", log)
+
+        job = job or Job(energy_mwh=4.0, max_power_mw=1.0)
+        carbon = None
+        gen = self.store.read("generation")
+        if "carbon_intensity" in gen:  # same-hour-yesterday proxy for tomorrow's intensity
+            carbon = gen["carbon_intensity"].shift(24, freq="1h").reindex(idx)
+        eight = (day + pd.Timedelta(hours=8)).tz_localize(self.tz).tz_convert("UTC")
+        result = plan(fc["p50"], job, carbon=carbon, baseline_start=eight)
+        briefing = make_briefing(fc, self.tz, self.s.llm, result.summary())
+        out = {
+            "issued_at": issued.isoformat(),
+            "market_day": str(day.date()),
+            "bidding_zone": self.s.market.bidding_zone,
+            "unit": "EUR/MWh",
+            "hours": [
+                {"time": t.isoformat(), "p10": round(r.p10, 2), "p50": round(r.p50, 2),
+                 "p90": round(r.p90, 2),
+                 "naive": None if pd.isna(r.naive) else round(float(r.naive), 2)}
+                for t, r in fc.iterrows()
+            ],
+            "example_schedule": {"job": vars(job) | {"window_start": None, "window_end": None},
+                                 **result.summary()},
+            "briefing": briefing,
+            "model": model.card.trained_at if model.card else None,
+        }
+        (self.artifacts / "latest_forecast.json").write_text(json.dumps(out, indent=2))
+        logger.info("forecast for %s: mean %.1f EUR/MWh", out["market_day"], fc["p50"].mean())
+        return out
+
+    def evaluate(self) -> dict:
+        log = self.store.read_log("forecast_log")
+        actual = self.store.read("prices")["price"]
+        if not log.empty:  # score the latest issued forecast per target hour
+            log = log.sort_values("issued_at").drop_duplicates("target_time", keep="last")
+        scored = score_forecast_log(log, actual)
+        live = live_metrics(scored, pd.Timestamp.now(tz="UTC"))
+        bt_path = self.reports / "backtest.json"
+        bt_mae = json.loads(bt_path.read_text())["summary"].get("mae_model") \
+            if bt_path.exists() else None
+        out = {"evaluated_at": pd.Timestamp.now(tz="UTC").isoformat(), "live": live,
+               "drift": drift_check(live, bt_mae, self.s.monitoring.drift_factor)}
+        (self.artifacts / "monitoring.json").write_text(json.dumps(out, indent=2))
+        if not scored.empty:
+            daily = (scored.assign(day=scored["target_time"].dt.tz_convert(self.tz).dt.date)
+                     .groupby("day").agg(mae=("abs_err", "mean"),
+                                         mae_naive=("abs_err_naive", "mean"),
+                                         coverage=("in_band", "mean")).reset_index())
+            daily.to_csv(self.artifacts / "live_accuracy.csv", index=False, float_format="%.3f")
+        return out
+
+    def backtest(self) -> dict:
+        feats = build_features(self.hourly_frame(), self.tz, self.s.market.holidays)
+        b = self.s.backtest
+        res = run_backtest(feats, b.days, self.tz, self.s.model.train_days,
+                           b.retrain_every_days, self.s.model.quantiles, self.s.model.max_iter,
+                           self.s.model.learning_rate)
+        payload = {"generated_at": pd.Timestamp.now(tz="UTC").isoformat(),
+                   "bidding_zone": self.s.market.bidding_zone, "summary": res.summary}
+        (self.reports / "backtest.json").write_text(json.dumps(payload, indent=2))
+        res.predictions.round(2).to_csv(self.reports / "backtest_predictions.csv.gz",
+                                        compression="gzip")
+        if not res.daily_decisions.empty:
+            res.daily_decisions.round(2).to_csv(self.reports / "backtest_decisions.csv",
+                                                index=False)
+        (self.reports / "backtest.md").write_text(render_backtest_md(payload))
+        return payload
+
+    def daily(self, ingest: bool = True) -> dict:
+        if ingest:
+            self.ingest()
+        age = self.model_age_days()
+        if age is None or age > self.s.backtest.retrain_every_days:
+            self.train()
+        fc = self.forecast()
+        ev = self.evaluate()
+        return {"forecast_day": fc["market_day"], "monitoring": ev}
+
+
+def render_backtest_md(p: dict) -> str:
+    s = p["summary"]
+    if not s.get("days"):
+        return "# Backtest\n\nNot enough data yet.\n"
+    lines = [
+        f"# Backtest — {p['bidding_zone']} day-ahead prices",
+        "",
+        f"Generated {p['generated_at']} · {s['days']} market days · {s['hours']} hours · "
+        f"mean price {s['mean_price']:.1f} EUR/MWh",
+        "",
+        "| Model | MAE (EUR/MWh) |",
+        "|---|---|",
+        f"| GridPulse (P50) | **{s['mae_model']:.2f}** |",
+        f"| Naive: same hour yesterday | {s['mae_naive24']:.2f} |",
+        f"| Seasonal naive (weekday-aware) | {s['mae_snaive']:.2f} |",
+        "",
+        f"- Skill vs best naive: **{100 * s['skill_vs_best_naive']:.1f}%** lower error",
+        f"- RMSE: {s['rmse_model']:.2f} EUR/MWh",
+        f"- P10–P90 interval coverage: {100 * s['coverage_p10_p90']:.1f}% (target 80%)",
+    ]
+    d = s.get("decision")
+    if d:
+        lines += [
+            "",
+            f"## Decision value ({d['job']}, paid at actual prices, {d['days']} days)",
+            "",
+            f"- Saving vs 08:00-start routine: **{d['saving_vs_routine_eur']:,.0f} EUR** "
+            f"({d['saving_vs_routine_pct']:.1f}%)",
+            f"- Share of perfect-foresight saving captured: "
+            f"**{100 * d['savings_capture']:.1f}%**"
+            + (f" (naive forecast: {100 * d['savings_capture_naive']:.1f}%)"
+               if "savings_capture_naive" in d else ""),
+        ]
+    return "\n".join(lines) + "\n"
+
+
+def seed_synthetic(store: TimeSeriesStore, days: int = 240) -> None:
+    from gridpulse.synthetic import make_market
+
+    end = pd.Timestamp.now(tz="UTC").floor("D") + pd.Timedelta(days=2)
+    m = make_market(days=days, end=str(end.tz_localize(None)))
+    published_until = pd.Timestamp.now(tz="Europe/Berlin").normalize() + pd.Timedelta(days=1)
+    prices = m["price"][m.index < published_until.tz_convert("UTC")]
+    store.upsert("prices", prices.to_frame())
+    store.upsert("weather", m.drop(columns=["price", "carbon_intensity"]))
+    store.upsert("generation", m[["carbon_intensity"]])
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawTextHelpFormatter)
+    parser.add_argument("command", choices=["backfill", "ingest", "train", "forecast",
+                                            "evaluate", "backtest", "daily", "demo"])
+    parser.add_argument("--days", type=int, default=None, help="backfill days")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    settings = load_settings()
+
+    if args.command == "demo":
+        root = settings.path("demo")
+        store = TimeSeriesStore(root / "data")
+        pipe = Pipeline(settings, store, root / "artifacts", root / "reports")
+        seed_synthetic(store)
+        pipe.train()
+        result = pipe.daily(ingest=False)
+        print(json.dumps(result, indent=2, default=str))
+        return 0
+
+    pipe = Pipeline(settings)
+    result = getattr(pipe, args.command)(**({"days": args.days} if args.command == "backfill"
+                                            else {}))
+    if isinstance(result, dict):
+        print(json.dumps(result, indent=2, default=str)[:4000])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,47 @@
+# GridPulse settings. Override any value with GP_<SECTION>__<KEY>, e.g. GP_MARKET__BIDDING_ZONE=FR
+market:
+  bidding_zone: DE-LU          # Energy-Charts bidding zone for day-ahead prices
+  country: de                  # Energy-Charts country code for generation / load
+  timezone: Europe/Berlin      # market day boundaries
+  holidays: DE                 # public-holiday calendar used as a feature
+
+# Weather points that drive the market: wind in the north / offshore, solar in the south,
+# temperature (heating/cooling demand) from population centres.
+weather:
+  points:
+    - {name: husum,     lat: 54.48, lon: 9.05,  role: wind}
+    - {name: emden,     lat: 53.37, lon: 7.21,  role: wind}
+    - {name: rostock,   lat: 54.09, lon: 12.10, role: wind}
+    - {name: northsea,  lat: 54.50, lon: 6.50,  role: wind}
+    - {name: munich,    lat: 48.14, lon: 11.58, role: solar}
+    - {name: stuttgart, lat: 48.78, lon: 9.18,  role: solar}
+    - {name: nuremberg, lat: 49.45, lon: 11.08, role: solar}
+    - {name: berlin,    lat: 52.52, lon: 13.41, role: demand}
+    - {name: frankfurt, lat: 50.11, lon: 8.68,  role: demand}
+    - {name: cologne,   lat: 50.94, lon: 6.96,  role: demand}
+
+data:
+  dir: data
+  backfill_days: 400           # history fetched on first run
+
+model:
+  dir: artifacts
+  quantiles: [0.1, 0.5, 0.9]
+  train_days: 365              # rolling training window
+  max_iter: 400
+  learning_rate: 0.05
+
+backtest:
+  days: 60                     # rolling-origin evaluation horizon
+  retrain_every_days: 7
+
+monitoring:
+  # Alert when the live 7-day MAE exceeds the backtest MAE by this factor.
+  drift_factor: 1.5
+
+llm:
+  # Optional daily market briefing. Any OpenAI-compatible endpoint.
+  base_url: https://api.z.ai/api/paas/v4/
+  model: glm-4.7-flash
+  api_key_env: LLM_API_KEY
+  disable_thinking: true
