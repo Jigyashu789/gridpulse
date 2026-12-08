@@ -10,7 +10,7 @@ every day after the day-ahead auction, retrains when the model is stale, publish
 next-day forecast, scores yesterday's forecast against actual prices and raises a drift alert
 when live error degrades.
 
-**Live:** _VERCEL_URL_ (product site) · _VERCEL_URL_/dashboard (live market dashboard)
+**Live:** [gridpulse-ev.vercel.app](https://gridpulse-ev.vercel.app) (product site) · [/dashboard](https://gridpulse-ev.vercel.app/dashboard) (live market dashboard)
 
 ## Product
 
