@@ -11,11 +11,11 @@
       "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
       "timezone": "Europe/Berlin",
       "available": true,
-      "market_day": "2026-12-09",
-      "avg_p50": 242.7,
-      "min_p50": 164.4,
-      "max_p50": 317.4,
-      "cheapest_hour": "05:00"
+      "market_day": "2026-12-10",
+      "avg_p50": 338.4,
+      "min_p50": 154.8,
+      "max_p50": 559.5,
+      "cheapest_hour": "03:00"
     },
     {
       "zone": "NL",
@@ -27,11 +27,11 @@
       "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
       "timezone": "Europe/Amsterdam",
       "available": true,
-      "market_day": "2026-12-09",
-      "avg_p50": 178.6,
-      "min_p50": 131.5,
-      "max_p50": 279.4,
-      "cheapest_hour": "07:00"
+      "market_day": "2026-12-10",
+      "avg_p50": 187.6,
+      "min_p50": 85.9,
+      "max_p50": 298.7,
+      "cheapest_hour": "23:00"
     },
     {
       "zone": "BE",
@@ -43,10 +43,10 @@
       "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
       "timezone": "Europe/Brussels",
       "available": true,
-      "market_day": "2026-12-09",
-      "avg_p50": 204.6,
-      "min_p50": 121.7,
-      "max_p50": 299.3,
+      "market_day": "2026-12-10",
+      "avg_p50": 205.1,
+      "min_p50": 100.3,
+      "max_p50": 294.0,
       "cheapest_hour": "05:00"
     },
     {
@@ -59,11 +59,11 @@
       "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
       "timezone": "Europe/Vienna",
       "available": true,
-      "market_day": "2026-12-09",
-      "avg_p50": 331.3,
-      "min_p50": 197.6,
-      "max_p50": 404.3,
-      "cheapest_hour": "23:00"
+      "market_day": "2026-12-10",
+      "avg_p50": 310.1,
+      "min_p50": 206.2,
+      "max_p50": 447.7,
+      "cheapest_hour": "00:00"
     },
     {
       "zone": "FR",
@@ -75,11 +75,11 @@
       "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
       "timezone": "Europe/Paris",
       "available": true,
-      "market_day": "2026-12-09",
-      "avg_p50": 279.5,
-      "min_p50": 230.3,
-      "max_p50": 341.2,
-      "cheapest_hour": "03:00"
+      "market_day": "2026-12-10",
+      "avg_p50": 191.2,
+      "min_p50": 125.7,
+      "max_p50": 252.3,
+      "cheapest_hour": "13:00"
     },
     {
       "zone": "CH",
@@ -91,11 +91,11 @@
       "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
       "timezone": "Europe/Zurich",
       "available": true,
-      "market_day": "2026-12-09",
-      "avg_p50": 279.8,
-      "min_p50": 229.9,
-      "max_p50": 331.3,
-      "cheapest_hour": "02:00"
+      "market_day": "2026-12-10",
+      "avg_p50": 272.7,
+      "min_p50": 217.5,
+      "max_p50": 324.7,
+      "cheapest_hour": "01:00"
     },
     {
       "zone": "CZ",
@@ -107,11 +107,11 @@
       "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
       "timezone": "Europe/Prague",
       "available": true,
-      "market_day": "2026-12-09",
-      "avg_p50": 262.3,
-      "min_p50": 139.7,
-      "max_p50": 448.4,
-      "cheapest_hour": "22:00"
+      "market_day": "2026-12-10",
+      "avg_p50": 265.7,
+      "min_p50": 129.8,
+      "max_p50": 384.4,
+      "cheapest_hour": "01:00"
     },
     {
       "zone": "DK1",
@@ -124,9 +124,9 @@
       "timezone": "Europe/Copenhagen",
       "available": true,
       "market_day": "2026-12-10",
-      "avg_p50": 262.4,
-      "min_p50": 107.8,
-      "max_p50": 434.5,
+      "avg_p50": 278.5,
+      "min_p50": 104.7,
+      "max_p50": 465.7,
       "cheapest_hour": "03:00"
     },
     {
@@ -140,9 +140,9 @@
       "timezone": "Europe/Copenhagen",
       "available": true,
       "market_day": "2026-12-10",
-      "avg_p50": 301.5,
-      "min_p50": 43.1,
-      "max_p50": 530.1,
+      "avg_p50": 304.5,
+      "min_p50": 37.0,
+      "max_p50": 524.8,
       "cheapest_hour": "04:00"
     },
     {
@@ -155,11 +155,11 @@
       "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
       "timezone": "Europe/Budapest",
       "available": true,
-      "market_day": "2026-12-09",
-      "avg_p50": 358.5,
-      "min_p50": 242.2,
-      "max_p50": 467.6,
-      "cheapest_hour": "23:00"
+      "market_day": "2026-12-10",
+      "avg_p50": 341.2,
+      "min_p50": 224.6,
+      "max_p50": 486.5,
+      "cheapest_hour": "04:00"
     },
     {
       "zone": "IT-North",
@@ -171,11 +171,11 @@
       "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
       "timezone": "Europe/Rome",
       "available": true,
-      "market_day": "2026-12-09",
-      "avg_p50": 270.2,
-      "min_p50": 225.1,
-      "max_p50": 337.8,
-      "cheapest_hour": "13:00"
+      "market_day": "2026-12-10",
+      "avg_p50": 267.0,
+      "min_p50": 228.5,
+      "max_p50": 319.1,
+      "cheapest_hour": "03:00"
     },
     {
       "zone": "NO2",
@@ -187,11 +187,11 @@
       "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
       "timezone": "Europe/Oslo",
       "available": true,
-      "market_day": "2026-12-09",
-      "avg_p50": 230.8,
-      "min_p50": 167.4,
-      "max_p50": 314.3,
-      "cheapest_hour": "00:00"
+      "market_day": "2026-12-10",
+      "avg_p50": 206.7,
+      "min_p50": 182.2,
+      "max_p50": 262.7,
+      "cheapest_hour": "23:00"
     },
     {
       "zone": "PL",
@@ -204,10 +204,10 @@
       "timezone": "Europe/Warsaw",
       "available": true,
       "market_day": "2026-12-10",
-      "avg_p50": 278.1,
-      "min_p50": 186.7,
-      "max_p50": 452.7,
-      "cheapest_hour": "11:00"
+      "avg_p50": 318.2,
+      "min_p50": 164.3,
+      "max_p50": 701.3,
+      "cheapest_hour": "05:00"
     },
     {
       "zone": "SE4",
@@ -220,10 +220,10 @@
       "timezone": "Europe/Stockholm",
       "available": true,
       "market_day": "2026-12-10",
-      "avg_p50": 208.6,
-      "min_p50": 115.4,
-      "max_p50": 274.4,
-      "cheapest_hour": "04:00"
+      "avg_p50": 225.5,
+      "min_p50": 112.1,
+      "max_p50": 309.3,
+      "cheapest_hour": "03:00"
     },
     {
       "zone": "SI",
@@ -236,9 +236,9 @@
       "timezone": "Europe/Ljubljana",
       "available": true,
       "market_day": "2026-12-10",
-      "avg_p50": 347.8,
+      "avg_p50": 361.1,
       "min_p50": 240.2,
-      "max_p50": 460.5,
+      "max_p50": 471.2,
       "cheapest_hour": "23:00"
     }
   ]
