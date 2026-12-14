@@ -1,5 +1,7 @@
 # ⚡ GridPulse
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Jigyashu789/gridpulse?quickstart=1)
+
 Day-ahead electricity price forecasting for 15 European bidding zones (Germany–Luxembourg,
 Netherlands, Belgium, France, Austria, Switzerland, Italy North, Czechia, Poland, Hungary,
 Slovenia, Denmark West and East, Sweden South, Norway South-West), with
@@ -206,6 +208,9 @@ The briefing LLM is optional and read from `LLM_API_KEY`.
 curl -X POST localhost:8000/schedule -H 'content-type: application/json' \
   -d '{"energy_mwh": 6, "max_power_mw": 1.5, "start_hour": 18, "end_hour": 24}'
 ```
+
+Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md) — a preconfigured Codespace gives you
+the full toolchain in the browser.
 
 ## Repository layout
 
