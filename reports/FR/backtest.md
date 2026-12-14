@@ -1,18 +1,18 @@
 # Backtest — FR day-ahead prices
 
-Generated 2026-12-08T07:13:42.740063+00:00 · 59 market days · 1416 hours · mean price 206.9 EUR/MWh
+Generated 2026-12-14T20:55:11.406229+00:00 · 59 market days · 1416 hours · mean price 210.2 EUR/MWh
 
 | Model | MAE (EUR/MWh) |
 |---|---|
-| GridPulse (P50) | **41.70** |
-| Naive: same hour yesterday | 49.41 |
-| Seasonal naive (weekday-aware) | 54.39 |
+| GridPulse (P50) | **42.12** |
+| Naive: same hour yesterday | 48.48 |
+| Seasonal naive (weekday-aware) | 57.22 |
 
-- Skill vs best naive: **15.6%** lower error
-- RMSE: 57.29 EUR/MWh
-- P10–P90 interval coverage: 74.2% (target 80%)
+- Skill vs best naive: **13.1%** lower error
+- RMSE: 57.10 EUR/MWh
+- P10–P90 interval coverage: 77.5% (target 80%)
 
 ## Decision value (4.0 MWh/day at <= 1.0 MW, paid at actual prices, 59 days)
 
-- Saving vs 08:00-start routine: **13,970 EUR** (28.2%)
-- Share of perfect-foresight saving captured: **85.1%** (naive forecast: 81.9%)
+- Saving vs 08:00-start routine: **14,052 EUR** (27.4%)
+- Share of perfect-foresight saving captured: **85.7%** (naive forecast: 81.5%)
