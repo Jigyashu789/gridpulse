@@ -1,8 +1,8 @@
 {
-  "trained_at": "2026-12-08T11:12:06+00:00",
+  "trained_at": "2026-12-16T06:57:46+00:00",
   "n_train": 8712,
-  "train_start": "2025-12-10 23:00:00+00:00",
-  "train_end": "2026-12-08 22:00:00+00:00",
+  "train_start": "2025-12-18 23:00:00+00:00",
+  "train_end": "2026-12-16 22:00:00+00:00",
   "features": [
     "hour",
     "dow",
@@ -27,6 +27,12 @@
     "temperature",
     "heating_degree",
     "cloud_cover",
+    "load_lag_48",
+    "wind_onshore_lag_48",
+    "wind_offshore_lag_48",
+    "solar_lag_48",
+    "carbon_intensity_lag_48",
+    "renewable_share_calc_lag_48",
     "renewable_proxy"
   ],
   "quantiles": [
@@ -39,7 +45,27 @@
     "learning_rate": 0.05,
     "random_state": 42,
     "normalize": true,
-    "conformal_q_hat": 0.2065
+    "conformal_q_hat": 0.265
   },
-  "backtest": {}
+  "backtest": {
+    "days": 60,
+    "hours": 1440,
+    "mae_model": 46.8127,
+    "rmse_model": 77.3116,
+    "mae_naive24": 53.5911,
+    "mae_snaive": 68.1981,
+    "coverage_p10_p90": 0.8097,
+    "pinball_p10": 10.1709,
+    "pinball_p90": 14.818,
+    "mean_price": 222.574,
+    "skill_vs_best_naive": 0.1265,
+    "decision": {
+      "job": "4.0 MWh/day at <= 1.0 MW",
+      "days": 60,
+      "saving_vs_routine_eur": 15088.669999999991,
+      "saving_vs_routine_pct": 26.332896434575403,
+      "savings_capture": 0.8634499985336079,
+      "savings_capture_naive": 0.8114829229700667
+    }
+  }
 }

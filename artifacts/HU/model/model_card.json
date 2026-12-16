@@ -1,8 +1,8 @@
 {
-  "trained_at": "2026-12-08T11:43:11+00:00",
+  "trained_at": "2026-12-16T07:01:00+00:00",
   "n_train": 8688,
-  "train_start": "2025-12-10 23:00:00+00:00",
-  "train_end": "2026-12-08 22:00:00+00:00",
+  "train_start": "2025-12-18 23:00:00+00:00",
+  "train_end": "2026-12-16 22:00:00+00:00",
   "features": [
     "hour",
     "dow",
@@ -44,7 +44,27 @@
     "learning_rate": 0.05,
     "random_state": 42,
     "normalize": true,
-    "conformal_q_hat": 0.5873
+    "conformal_q_hat": 0.457
   },
-  "backtest": {}
+  "backtest": {
+    "days": 59,
+    "hours": 1416,
+    "mae_model": 48.4049,
+    "rmse_model": 81.539,
+    "mae_naive24": 60.2813,
+    "mae_snaive": 63.3857,
+    "coverage_p10_p90": 0.8058,
+    "pinball_p10": 10.4881,
+    "pinball_p90": 15.0884,
+    "mean_price": 288.3278,
+    "skill_vs_best_naive": 0.197,
+    "decision": {
+      "job": "4.0 MWh/day at <= 1.0 MW",
+      "days": 59,
+      "saving_vs_routine_eur": 15636.747499999998,
+      "saving_vs_routine_pct": 23.14208320813622,
+      "savings_capture": 0.8513992477379321,
+      "savings_capture_naive": 0.7803696679832335
+    }
+  }
 }
