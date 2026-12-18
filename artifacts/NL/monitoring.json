@@ -1,14 +1,14 @@
 {
-  "evaluated_at": "2026-12-18T18:23:09.449974+00:00",
+  "evaluated_at": "2026-12-18T23:05:42.722708+00:00",
   "live": {
     "status": "ok",
     "window_days": 7,
-    "hours": 172,
-    "mae": 30.666,
-    "coverage_p10_p90": 0.942,
+    "hours": 167,
+    "mae": 30.678,
+    "coverage_p10_p90": 0.94,
     "scored_total": 240,
-    "mae_naive": 50.529,
-    "skill_vs_naive": 0.393
+    "mae_naive": 50.822,
+    "skill_vs_naive": 0.396
   },
   "drift": {
     "alert": false,
