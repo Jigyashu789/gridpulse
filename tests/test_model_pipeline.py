@@ -52,3 +52,32 @@ def test_pipeline_end_to_end_on_synthetic(tmp_path, monkeypatch):
     res = plan_job(forecast_frame(fc), "Europe/Berlin", 3, 1, 6, 22, True, False)
     assert res["summary"]["saving_eur"] >= 0
     assert res["chart"]["optimal_mw"].sum() == pytest.approx(3)
+
+
+def test_source_outage_detection():
+    from gridpulse.pipeline import is_source_outage
+
+    try:
+        try:
+            raise RuntimeError("503 from https://api.energy-charts.info/v2/price")
+        except RuntimeError as inner:
+            raise RuntimeError("Energy-Charts price failed") from inner
+    except RuntimeError as err:
+        assert is_source_outage(err)
+    assert not is_source_outage(ValueError("not enough history to train"))
+    assert not is_source_outage(PermissionError("licence is not CC BY"))
+
+
+def test_cli_stops_early_when_source_is_down(monkeypatch):
+    from gridpulse import pipeline as pl
+
+    calls = []
+
+    def boom(self):
+        calls.append(self)
+        raise RuntimeError("Energy-Charts price failed") from RuntimeError("503 from https://x/price")
+
+    monkeypatch.setattr(pl.Pipeline, "ingest", boom)
+    monkeypatch.setattr(pl, "write_market_index", lambda settings: None)
+    assert pl.main(["ingest", "--market", "DE-LU,NL,BE,AT"]) == 1
+    assert len(calls) == pl.SOURCE_DOWN_AFTER

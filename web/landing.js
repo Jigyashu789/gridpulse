@@ -18,7 +18,9 @@ function hero(d) {
   const f = d.forecast; if (!f) return;
   const h = f.hours, p = h.map((x) => x.p50);
   const iMin = p.indexOf(Math.min(...p)), iMax = p.indexOf(Math.max(...p));
-  $("hDay").textContent = "· " + f.market_day;
+  const when = window.GPMarkets.dayLabel(f.market_day, TZ);
+  $("hWhen").textContent = when.text;
+  $("hDay").textContent = "· " + f.market_day + (when.stale ? " · today's update is delayed" : "");
   $("hCheap").textContent = `${hhmm(h[iMin].time)} · ${p[iMin].toFixed(0)} €/MWh`;
   $("hDear").textContent = `${hhmm(h[iMax].time)} · ${p[iMax].toFixed(0)} €/MWh`;
   $("hSpread").textContent = `${(p[iMax] - p[iMin]).toFixed(0)} €/MWh`;

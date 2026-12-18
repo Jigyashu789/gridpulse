@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -349,6 +350,19 @@ COMMANDS = ["backfill", "ingest", "train", "forecast", "evaluate", "backtest", "
             "export", "demo"]
 
 
+SOURCE_DOWN_AFTER = 2  # consecutive markets failing on a server error before we stop trying
+
+
+def is_source_outage(err: BaseException | None) -> bool:
+    """True when an error (or its cause chain) is the data provider's server failing (HTTP 5xx)."""
+    seen = 0
+    while err is not None and seen < 10:
+        if re.search(r"\b5\d\d from https?://", str(err)):
+            return True
+        err, seen = err.__cause__ or err.__context__, seen + 1
+    return False
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawTextHelpFormatter)
@@ -373,7 +387,11 @@ def main(argv: list[str] | None = None) -> int:
 
     zones = settings.zones if args.market == "all" else [z.strip() for z in args.market.split(",")]
     failures: dict[str, str] = {}
+    source_down = 0
     for zone in zones:
+        if source_down >= SOURCE_DOWN_AFTER:
+            failures[zone] = "skipped: data source unavailable"
+            continue
         pipe = Pipeline(settings.for_market(zone))
         try:
             if args.command == "export":
@@ -385,7 +403,12 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as err:  # one market failing must not stop the others
             logger.exception("%s %s failed", zone, args.command)
             failures[zone] = f"{type(err).__name__}: {err}"
+            source_down = source_down + 1 if is_source_outage(err) else 0
+            if source_down == SOURCE_DOWN_AFTER:
+                logger.error("Data source looks down (%d markets in a row); skipping the rest. "
+                             "The next scheduled run will retry.", source_down)
             continue
+        source_down = 0
         if isinstance(result, dict):
             print(zone, json.dumps(result, indent=2, default=str)[:3000])
     write_market_index(settings)

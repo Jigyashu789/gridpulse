@@ -115,6 +115,9 @@ function renderHeader(d) {
   TZ = d.timezone || TZ;
   $("zone").textContent = d.bidding_zone;
   const f = d.forecast;
+  const when = window.GPMarkets.dayLabel(f.market_day, TZ);
+  $("fcTitle").textContent = when.diff === 1 ? "Tomorrow's price forecast" : when.diff === 0 ? "Today's price forecast"
+    : `Price forecast for ${f.market_day}${when.stale ? " (latest available)" : ""}`;
   $("meta").textContent = `Forecast for market day ${f.market_day} · published ${new Date(f.issued_at).toUTCString().slice(5, 22)} UTC · times in ${TZ}`;
   const p = f.hours.map((h) => h.p50);
   const mean = p.reduce((a, b) => a + b, 0) / p.length;

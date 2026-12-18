@@ -61,5 +61,16 @@ window.GPMarkets = (function () {
     return r.json();
   }
 
-  return { index, bind, site, remember: store.set };
+  /** How a forecast's market day relates to today in the market's time zone:
+   *  "tomorrow", "today", or a past day when the daily update is late. */
+  function dayLabel(marketDay, tz, now = new Date()) {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: tz || "Europe/Berlin" }).format(now);
+    const diff = Math.round((Date.parse(marketDay) - Date.parse(today)) / 86400000);
+    if (diff === 1) return { text: "tomorrow", stale: false, diff };
+    if (diff === 0) return { text: "today", stale: false, diff };
+    if (diff > 1) return { text: `in ${diff} days`, stale: false, diff };
+    return { text: "latest available", stale: true, diff };
+  }
+
+  return { index, bind, site, dayLabel, remember: store.set };
 })();

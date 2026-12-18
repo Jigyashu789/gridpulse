@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="landing.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+<script src="chart-fallback.js" defer></script>
 <script src="markets.js" defer></script>
 <script src="worldmap.js" defer></script>
 <script src="app.js" defer></script>
@@ -27,7 +28,7 @@
 
   <section class="card">
     <div class="card-h">
-      <h2>Tomorrow's price forecast</h2>
+      <h2 id="fcTitle">Tomorrow's price forecast</h2>
       <span class="legend"><i class="sw p50"></i>P50 <i class="sw band"></i>P10–P90 <i class="sw naive"></i>same hour yesterday</span>
     </div>
     <div class="chart tall"><canvas id="fcChart"></canvas></div>
