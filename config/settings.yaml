@@ -101,6 +101,7 @@ markets:
     name: Switzerland
     country_name: Switzerland
     country: ch
+    use_aerosol: true          # CAMS aerosol A/B: -3.5% MAE, significant (reports/experiment_aerosol.md)
     timezone: Europe/Zurich
     holidays: CH
     hub: Zurich

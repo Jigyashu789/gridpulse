@@ -251,8 +251,16 @@ and on the days where the input should matter most. Inputs are switched on per m
 - **CAMS aerosols** (`src/gridpulse/sources/air_quality.py`): forecast aerosol optical depth
   and Saharan dust at each market's solar points, plus a "dimmed sunlight" feature
   (forecast irradiance × e^−AOD). Weather models largely ignore dust, so dusty days are
-  where day-ahead solar, and therefore price, forecasts miss. Results:
-  [reports/experiment_aerosol.md](reports/experiment_aerosol.md).
+  where day-ahead solar, and therefore price, forecasts miss. Results (270 days, Mar–Dec 2026,
+  [full table](reports/experiment_aerosol.md)):
+  - **Switzerland: −3.5% MAE (21.2 → 20.5 €/MWh), −8.9% on the dustiest days**; 95% interval
+    of the gain 0.43–1.05 €/MWh per day, which survives a Bonferroni correction for testing
+    15 markets. Switched on for CH.
+  - Elsewhere the overall change is within noise (−0.7% to +1.5%), so the inputs stay off.
+    On dusty days the sign is mostly positive in the Alpine and southern markets (FR +5.6%,
+    SI +4.2%, AT +3.9%, IT-North +3.1%) and negative around the North Sea (DK1 −4.1%,
+    DK2 −3.5%), matching where Saharan dust usually reaches; none of those is significant
+    on 27 dusty days. Worth re-testing after the spring dust season adds more events.
 
 ## Limitations
 

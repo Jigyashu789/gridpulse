@@ -114,3 +114,22 @@ def test_experiment_end_to_end_on_synthetic_data(tmp_path, monkeypatch):
     assert saved["bidding_zone"] == "DE-LU"
     md = experiments.render_aerosol_report(tmp_path, ["rep"])
     assert "| rep |" in md
+
+
+def test_switching_aerosol_on_triggers_retrain(tmp_path):
+    from gridpulse.pipeline import Pipeline, seed_synthetic
+    from gridpulse.storage import TimeSeriesStore
+
+    s = load_settings().for_market("DE-LU")
+    store = TimeSeriesStore(tmp_path / "data")
+    seed_synthetic(store)
+    pipe = Pipeline(s, store, tmp_path / "art", tmp_path / "rep", tmp_path / "web")
+    pipe.train()
+    assert not pipe.inputs_changed()
+    idx = store.read("prices").index
+    store.upsert("aerosol", pd.DataFrame({"aod": 0.2, "dust": 5.0}, index=idx))
+    assert not pipe.inputs_changed()  # data present but switched off: same inputs
+    pipe.s.model.use_aerosol = True
+    assert pipe.inputs_changed()
+    pipe.train()
+    assert not pipe.inputs_changed()

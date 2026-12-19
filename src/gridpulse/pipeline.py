@@ -176,6 +176,19 @@ class Pipeline:
         trained = datetime.fromisoformat(json.loads(card.read_text())["trained_at"])
         return (datetime.now(timezone.utc) - trained).total_seconds() / 86400
 
+    def inputs_changed(self) -> bool:
+        """True when the model was trained on a different set of inputs than the current
+        configuration produces (e.g. a data source was switched on), so it must retrain."""
+        try:
+            model = PriceForecaster.load(self.artifacts / "model")
+        except FileNotFoundError:
+            return True
+        feats = build_features(self.hourly_frame(), self.tz, self.s.market.holidays)
+        changed = set(model.features) != set(feature_columns(feats))
+        if changed:
+            logger.info("%s: model inputs changed, retraining", self.s.market.bidding_zone)
+        return changed
+
     def forecast(self, job: Job | None = None) -> dict:
         model = PriceForecaster.load(self.artifacts / "model")
         day = self.next_market_day()
@@ -272,7 +285,7 @@ class Pipeline:
                 self.backfill()
             self.ingest()
         age = self.model_age_days()
-        if age is None or age > self.s.backtest.retrain_every_days:
+        if age is None or age > self.s.backtest.retrain_every_days or self.inputs_changed():
             self.train()
         fc = self.forecast()
         ev = self.evaluate()
