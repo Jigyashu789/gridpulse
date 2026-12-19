@@ -21,11 +21,11 @@ when live error degrades.
 GridPulse is packaged as a service for **EV fleets and depots**: delivery vans, buses and
 service fleets that sit plugged in overnight and today charge the moment they arrive.
 
-- **Landing page** with an ROI calculator that replays the last two weeks of real day-ahead
+- **Landing page** with an ROI calculator that replays the past year of real day-ahead
   prices for the visitor's fleet (vehicles, kWh per night, charger power, plug-in and
   departure times), comparing charge-on-plug-in with the GridPulse schedule. For example,
-  20 vans × 60 kWh at 11 kW, parked 18:00–06:00: about 31% lower energy cost on late
-  Nov – early Dec 2026 prices.
+  20 vans × 60 kWh at 11 kW, parked 18:00–06:00: about 28% lower energy cost
+  (€20.5k/yr) on DE-LU prices from Dec 2025 to Dec 2026.
 - **Fleet planner** (`/planner`): enter each vehicle's plug-in time, departure, energy need
   and charger power plus the depot's grid-connection limit. The plan is solved exactly as a
   **min-cost flow** (source → vehicle [kWh needed] → hour [charger kW while plugged in] →
