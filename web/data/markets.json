@@ -92,10 +92,10 @@
       "timezone": "Europe/Zurich",
       "available": true,
       "market_day": "2026-12-20",
-      "avg_p50": 178.3,
-      "min_p50": 158.2,
-      "max_p50": 201.2,
-      "cheapest_hour": "14:00"
+      "avg_p50": 171.8,
+      "min_p50": 153.6,
+      "max_p50": 196.1,
+      "cheapest_hour": "13:00"
     },
     {
       "zone": "CZ",
