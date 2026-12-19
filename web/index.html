@@ -15,6 +15,7 @@
 <script src="markets.js" defer></script>
 <script src="worldmap.js" defer></script>
 <script src="europe-map.js" defer></script>
+<script src="roi-core.js" defer></script>
 <script src="landing.js" defer></script>
 </head>
 <body>
@@ -55,15 +56,15 @@
     <div class="steps">
       <div><span class="n">1</span><h3>Forecast</h3><p>Every afternoon we forecast each hour of tomorrow's day-ahead price with a likely range (P10–P90), from live market data, wind and solar forecasts and calendar effects.</p></div>
       <div><span class="n">2</span><h3>Schedule</h3><p>Enter each vehicle's plug-in time, departure and energy need plus your depot's grid limit. GridPulse computes the cheapest per-vehicle plan that never exceeds the connection and gets every vehicle charged by departure.</p></div>
-      <div><span class="n">3</span><h3>Charge &amp; verify</h3><p>Send the schedule to your charge-point software or load it through the API. Next day we score the forecast against actual prices and report the saving you made.</p></div>
+      <div><span class="n">3</span><h3>Charge &amp; verify</h3><p>Send the schedule to your charge-point software as an OCPP or CSV file. Next day we score the forecast against actual prices.</p></div>
     </div>
   </section>
 
   <section class="section" id="different">
-    <h2>What only GridPulse does</h2>
+    <h2>What makes GridPulse different</h2>
     <div class="steps four">
       <div><span class="n">€</span><h3>Cost at risk</h3><p>Every plan comes with its 80% cost range and worst-case average, from replaying real forecast misses. Choose cheapest-on-average or protection against price spikes. Calibrated on held-out days.</p><a href="/planner">Try it →</a></div>
-      <div><span class="n">kW</span><h3>Grid capacity advisor</h3><p>Germany is moving business grid fees to booked capacity with a 200–350% surcharge above it. We replay a year of your fleet to find the booking that minimises your bill — under today's demand charge and the 2029 model.</p><a href="/capacity">Find your kW →</a></div>
+      <div><span class="n">kW</span><h3>Grid capacity advisor</h3><p>Germany is moving business grid fees to booked capacity with a much higher rate above it (200–350% of normal in the August 2026 draft; December reports say 250–500%). We replay a year of your fleet to find the booking that minimises your bill — under today's demand charge and the model planned for 2029.</p><a href="/capacity">Find your kW →</a></div>
       <div><span class="n">AI</span><h3>Ask in plain words</h3><p>“Truck 2 leaves at 4.” The assistant edits the plan through tools and the optimiser computes the numbers — it never makes them up. Also available to AI apps through our MCP server.</p><a href="/planner#askForm">Ask →</a></div>
       <div><span class="n">⇄</span><h3>Straight to your chargers</h3><p>Export the plan as OCPP 1.6 or 2.0.1 charging profiles that charge-point management systems understand, or as CSV.</p><a href="/planner">Export →</a></div>
     </div>
@@ -86,7 +87,7 @@
         <div class="chart"><canvas id="roiChart"></canvas></div>
       </div>
     </div>
-    <p class="fine">Replays every night of the last two weeks at the selected market's actual day-ahead prices: charging straight away on plug-in vs. charging in the cheapest hours before departure, then annualises. Energy cost only, which is what you save with a dynamic (spot-indexed) tariff; grid fees and taxes per kWh don't change with timing. Estimates, not a guarantee.</p>
+    <p class="fine">Replays every night of the past year at the selected market's actual day-ahead prices: charging straight away on plug-in vs. charging in the cheapest hours before departure, then averages to a year. Energy cost only, which is what you save with a dynamic (spot-indexed) tariff; grid fees and taxes per kWh don't change with timing. Estimates, not a guarantee.</p>
   </section>
 
   <section id="pricing" class="section">
@@ -96,7 +97,7 @@
         <ul><li>Live forecast dashboard, 15 markets</li><li>Fleet planner with grid limit &amp; CSV export</li><li>Next-day cheapest-hours summary</li></ul>
         <a class="btn ghost" href="/dashboard">Open dashboard</a></div>
       <div class="plan hot"><span class="badge">Most depots</span><h3>Depot</h3><div class="price">€149<small>/depot/month</small></div><p class="fine">Up to 100 vehicles</p>
-        <ul><li>Daily charging schedule by email, API &amp; OCPP</li><li>Cost-at-risk planning</li><li>Grid capacity advisor</li><li>AI assistant</li><li>Monthly savings report vs. charging on plug-in</li></ul>
+        <ul><li>Daily charging schedule (CSV &amp; OCPP), set up with you</li><li>Cost-at-risk planning</li><li>Grid capacity advisor</li><li>AI assistant</li><li>Savings review after 30 days vs. charging on plug-in</li></ul>
         <a class="btn" href="#pilot" data-plan="Depot">Start a 30-day pilot</a></div>
       <div class="plan"><h3>Fleet</h3><div class="price">Custom</div><p class="fine">Multiple depots &amp; integrations</p>
         <ul><li>Everything in Depot</li><li>Integration with your charge-point backend (OCPP / CPMS)</li><li>Per-depot grid connection limits</li><li>Additional European bidding zones on request</li></ul>

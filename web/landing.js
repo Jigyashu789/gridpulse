@@ -39,41 +39,39 @@ function proof(d) {
   $("pCoverage").textContent = Math.round(100 * s.coverage_p10_p90) + "%";
 }
 
-/* Replay each recent night at actual prices: charge-on-plug-in vs cheapest hours before departure. */
-function roi(d) {
-  const m = d.market; if (!m || !m.time || !m.time.length) return;
-  const vans = +$("rVans").value, kwh = +$("rKwh").value, kw = +$("rKw").value;
-  const hin = +$("rIn").value, hout = +$("rOut").value;
-  const windowLen = 24 - hin + hout, need = kwh / kw;
-  if (!(vans > 0 && kwh > 0 && kw > 0) || need > windowLen + 1e-9) {
-    $("rYear").textContent = "–";
-    $("rPct").textContent = `${kwh} kWh at ${kw} kW needs ${need.toFixed(1)} h but the vans are parked ${windowLen} h.`;
-    return;
-  }
-  const byTime = m.time.map((t, i) => ({ t, ...parts(t), price: m.price[i] }));
-  const days = [...new Set(byTime.map((x) => x.day))].sort();
-  const nights = [];
-  for (let k = 0; k < days.length - 1; k++) {
-    const win = byTime.filter((x) => (x.day === days[k] && x.hour >= hin) || (x.day === days[k + 1] && x.hour < hout));
-    if (win.length !== windowLen || win.some((x) => x.price == null)) continue;
-    const prices = win.map((x) => x.price);
-    const alloc = (order) => { let rem = kwh; const a = new Array(prices.length).fill(0);
-      for (const i of order) { if (rem <= 1e-9) break; a[i] = Math.min(kw, rem); rem -= a[i]; } return a; };
-    const cost = (a) => a.reduce((t, k, i) => t + (k / 1000) * prices[i], 0) * vans;
-    const dumb = cost(alloc(prices.map((_, i) => i)));
-    const smart = cost(alloc(prices.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1])));
-    nights.push({ label: days[k].slice(5), dumb, smart });
-  }
-  if (!nights.length) return;
-  const avg = (f) => nights.reduce((t, n) => t + f(n), 0) / nights.length;
-  const dumb = avg((n) => n.dumb), smart = avg((n) => n.smart);
-  $("rYear").textContent = eur((dumb - smart) * 365);
-  $("rPct").textContent = `${(100 * (dumb - smart) / dumb).toFixed(0)}% lower energy cost · ${(vans * kwh / 1000 * 365).toFixed(0)} MWh/year`;
-  $("rDumb").textContent = eur(dumb); $("rSmart").textContent = eur(smart);
-  $("roiBasis").textContent = `Replayed on ${nights.length} real nights, ${nights[0].label} – ${nights[nights.length - 1].label}`;
-  draw("roiChart", { type: "bar", data: { labels: nights.map((n) => n.label), datasets: [
-    { label: "Charging on plug-in", data: nights.map((n) => n.dumb), backgroundColor: "rgba(139,152,168,.5)" },
-    { label: "GridPulse schedule", data: nights.map((n) => n.smart), backgroundColor: "#3ccfb4" },
+/* Replay a full year of nights at actual prices: charge-on-plug-in vs cheapest hours before departure. */
+let points = [];
+function localPoints(h) {
+  const t0 = new Date(h.start).getTime(), step = (h.step_minutes || 60) * 60e3;
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+  return h.price.map((price, i) => {
+    const o = Object.fromEntries(f.formatToParts(new Date(t0 + i * step)).map((p) => [p.type, p.value]));
+    return { day: `${o.year}-${o.month}-${o.day}`, hour: Number(o.hour), price };
+  });
+}
+
+function clearRoi(note) {
+  ["rYear", "rDumb", "rSmart"].forEach((id) => { $(id).textContent = "–"; });
+  $("rPct").textContent = note; $("roiBasis").textContent = "";
+  if (charts.roiChart) { charts.roiChart.destroy(); delete charts.roiChart; }
+}
+
+function roi() {
+  if (!points.length) return clearRoi("Price history is unavailable right now.");
+  const fleet = { vans: +$("rVans").value, kwh: +$("rKwh").value, kw: +$("rKw").value, hin: +$("rIn").value, hout: +$("rOut").value };
+  const { vans, kwh, kw, hin, hout } = fleet, windowLen = 24 - hin + hout, need = kwh / kw;
+  if (!(vans > 0 && kwh > 0 && kw > 0)) return clearRoi("Enter your fleet to see the saving.");
+  if (need > windowLen + 1e-9) return clearRoi(`${kwh} kWh at ${kw} kW needs ${need.toFixed(1)} h but the vans are parked ${windowLen} h.`);
+  const nights = window.RoiCore.replay(points, fleet);
+  if (!nights.length) return clearRoi("Not enough price history.");
+  const s = window.RoiCore.summary(nights);
+  $("rYear").textContent = eur(s.yearly);
+  $("rPct").textContent = `${s.pct.toFixed(0)}% lower energy cost · ${(vans * kwh / 1000 * 365).toFixed(0)} MWh/year`;
+  $("rDumb").textContent = eur(s.dumb); $("rSmart").textContent = eur(s.smart);
+  $("roiBasis").textContent = `Replayed on ${s.nights} real nights, ${nights[0].day} – ${nights[nights.length - 1].day}`;
+  draw("roiChart", { type: "bar", data: { labels: s.months.map((m) => m.month), datasets: [
+    { label: "Charging on plug-in", data: s.months.map((m) => m.dumb), backgroundColor: "rgba(139,152,168,.5)" },
+    { label: "Cheapest hours", data: s.months.map((m) => m.smart), backgroundColor: "#3ccfb4" },
   ] }, options: { responsive: true, maintainAspectRatio: false, animation: false,
     plugins: { legend: { labels: { color: "#8b98a8", boxWidth: 12 } } },
     scales: { x: axis, y: { ...axis, title: { display: true, text: "€ per night", color: "#8b98a8" } } } } });
@@ -99,8 +97,8 @@ function leadForm() {
 
 async function main() {
   leadForm();
-  let current = null;
-  ["rVans", "rKwh", "rKw", "rIn", "rOut"].forEach((id) => $(id).addEventListener("input", () => current && roi(current)));
+  let loading = 0;
+  ["rVans", "rKwh", "rKw", "rIn", "rOut"].forEach((id) => $(id).addEventListener("input", () => points.length && roi()));
   let eu = null;
   if (window.EuropeMap && $("euMap")) {
     eu = window.EuropeMap.mount($("euMap"), { active: "DE-LU", onSelect: (zone) => {
@@ -110,11 +108,22 @@ async function main() {
   }
   const idx = await window.GPMarkets.bind($("market"), async (zone) => {
     if (eu) eu.setActive(zone);
+    const id = ++loading; // ignore answers for a market the visitor has already left
+    points = []; clearRoi("Loading a year of prices…");
     try {
       const d = await window.GPMarkets.site(zone);
-      TZ = d.timezone || TZ; current = d;
-      hero(d); proof(d); roi(d);
+      if (id !== loading) return;
+      TZ = d.timezone || TZ;
+      hero(d); proof(d);
     } catch (e) { console.warn("site data unavailable", e); }
+    try {
+      const r = await fetch(`/data/${zone}/history.json`);
+      if (!r.ok) throw new Error(r.status);
+      const h = await r.json();
+      if (id !== loading) return;
+      TZ = h.timezone || TZ; points = localPoints(h);
+    } catch (e) { console.warn("price history unavailable", e); }
+    if (id === loading) roi();
   });
   if (eu && idx) eu.setMarkets(idx.markets);
 }
