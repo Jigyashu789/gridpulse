@@ -1,0 +1,36 @@
+name: Experiment
+# A/B backtests of new model inputs. Runs on demand, separately from the daily pipeline.
+on:
+  workflow_dispatch:
+    inputs:
+      market:
+        description: "bidding zone, comma list, or all"
+        default: all
+permissions:
+  contents: write
+concurrency:
+  group: experiment
+  cancel-in-progress: false
+jobs:
+  aerosol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Backtest with and without CAMS aerosol inputs
+        run: gridpulse experiment --market "${{ github.event.inputs.market || 'all' }}"
+      - name: Commit results
+        if: always()
+        run: |
+          git config user.name "gridpulse-bot"
+          git config user.email "actions@users.noreply.github.com"
+          # Reports only: the daily pipeline collects and commits the aerosol data itself,
+          # so the two workflows never edit the same data files.
+          git add reports
+          git diff --cached --quiet || git commit -m "experiment: CAMS aerosol A/B $(date -u +%F)"
+          git pull --rebase --autostash && git push

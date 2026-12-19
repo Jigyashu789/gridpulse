@@ -5,6 +5,7 @@ published around 12:45 CET on T-2). For a target hour t on day T the model may u
   - prices at t-24h, t-48h, t-168h and statistics of the 24h window ending at t-24h,
   - generation mix lagged by 48h (actuals arrive with delay),
   - weather *forecasts* for t (training uses archived forecasts, not observations),
+  - optional CAMS aerosol forecasts for t (haze and Saharan dust dim solar output),
   - calendar effects in market-local time (hour, weekday, holidays, season).
 Nothing measured at or after t is ever used.
 """
@@ -26,6 +27,7 @@ WEATHER_COLS = [
     "heating_degree",
     "cloud_cover",
 ]
+AEROSOL_COLS = ["aod", "dust"]  # CAMS forecasts; see sources/air_quality.py
 GEN_COLS = ["load", "wind_onshore", "wind_offshore", "solar", "carbon_intensity",
             "renewable_share_calc"]
 
@@ -75,6 +77,13 @@ def build_features(hourly: pd.DataFrame, tz: str = "Europe/Berlin",
     for col in GEN_COLS:
         if col in hourly:
             feats[f"{col}_lag_{GEN_LAG}"] = hourly[col].shift(GEN_LAG)
+    for col in AEROSOL_COLS:
+        if col in hourly:
+            feats[col] = hourly[col]
+    if {"aod", "solar_radiation"} <= set(feats):
+        # Beer-Lambert style dimming: the sunlight the weather model forecasts, reduced by
+        # the haze CAMS forecasts. Weather models largely miss dust, so this is new signal.
+        feats["solar_dimmed"] = feats["solar_radiation"] * np.exp(-feats["aod"].clip(lower=0))
     if {"wind_power_index", "solar_radiation"} <= set(feats):
         # Renewable supply proxy: drives low / negative prices.
         feats["renewable_proxy"] = feats["wind_power_index"] + feats["solar_radiation"] / 800.0

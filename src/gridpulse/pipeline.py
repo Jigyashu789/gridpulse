@@ -61,6 +61,26 @@ class Pipeline:
             _EC_CLIENT = EnergyChartsClient()
         return _EC_CLIENT, OpenMeteoClient(self.s.weather.points)
 
+    def _aerosol_client(self):
+        from gridpulse.sources.air_quality import AirQualityClient
+
+        return AirQualityClient(self.s.weather.points)
+
+    def fetch_aerosol(self, days: int | None = None) -> int:
+        """CAMS aerosol history (backfill) plus the latest forecast. Optional input: failures
+        are logged, never fatal. Returns the number of stored hours."""
+        aq = self._aerosol_client()
+        have = self.store.read("aerosol")
+        days = days or self.s.data.backfill_days
+        start = date.today() - timedelta(days=days)
+        try:
+            if have.empty or have.index.min().date() > start + timedelta(days=7):
+                self.store.upsert("aerosol", aq.history(start, date.today() - timedelta(days=1)))
+            self.store.upsert("aerosol", aq.forecast(past_days=7, forecast_days=3))
+        except Exception as err:
+            logger.warning("aerosol fetch failed: %s", err)
+        return len(self.store.read("aerosol"))
+
     def _prices(self, start: date, end: date) -> pd.Series:
         """Fetch day-ahead prices and record the licence they come with. Markets whose
         prices are not openly licensed (CC BY) are refused unless configured otherwise."""
@@ -109,13 +129,16 @@ class Pipeline:
                                                           today - timedelta(days=4), today))
         except Exception as err:
             logger.warning("generation ingest failed: %s", err)
+        self.fetch_aerosol()
 
-    def hourly_frame(self, until: pd.Timestamp | None = None) -> pd.DataFrame:
+    def hourly_frame(self, until: pd.Timestamp | None = None,
+                     aerosol: bool | None = None) -> pd.DataFrame:
         prices = self.store.read("prices")
         if prices.empty:
             raise RuntimeError("No price data. Run `gridpulse backfill` (or `gridpulse demo`).")
         frame = prices[["price"]]
-        for name in ("weather", "generation"):
+        use_aerosol = self.s.model.use_aerosol if aerosol is None else aerosol
+        for name in ("weather", "generation") + (("aerosol",) if use_aerosol else ()):
             other = self.store.read(name)
             if not other.empty:
                 frame = frame.join(other.drop(columns=["price"], errors="ignore"), how="outer")
@@ -236,6 +259,12 @@ class Pipeline:
             self.export_web()
         return payload
 
+    def experiment(self) -> dict:
+        """A/B backtest of the CAMS aerosol inputs (see gridpulse.experiments)."""
+        from gridpulse.experiments import aerosol_experiment
+
+        return aerosol_experiment(self)
+
     def daily(self, ingest: bool = True) -> dict:
         if ingest:
             if self.store.read("prices").empty:
@@ -347,7 +376,7 @@ def write_market_index(settings: Settings) -> Path:
 
 
 COMMANDS = ["backfill", "ingest", "train", "forecast", "evaluate", "backtest", "daily",
-            "export", "demo"]
+            "experiment", "export", "demo"]
 
 
 SOURCE_DOWN_AFTER = 2  # consecutive markets failing on a server error before we stop trying
@@ -412,6 +441,11 @@ def main(argv: list[str] | None = None) -> int:
         if isinstance(result, dict):
             print(zone, json.dumps(result, indent=2, default=str)[:3000])
     write_market_index(settings)
+    if args.command == "experiment":
+        from gridpulse.experiments import render_aerosol_report
+
+        root = settings.path(settings.data.reports_dir)
+        (root / "experiment_aerosol.md").write_text(render_aerosol_report(root, zones))
     if failures:
         print("FAILED:", json.dumps(failures, indent=2))
     return 1 if len(failures) == len(zones) else 0

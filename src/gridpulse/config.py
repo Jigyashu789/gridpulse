@@ -48,6 +48,7 @@ class MarketEntry(MarketSettings):
     """One supported market: market settings plus the weather points that drive it."""
 
     weather: list[WeatherPoint] = []
+    use_aerosol: bool | None = None  # per-market override of model.use_aerosol
 
 
 class ModelSettings(BaseModel):
@@ -56,6 +57,7 @@ class ModelSettings(BaseModel):
     train_days: int = 365
     max_iter: int = 400
     learning_rate: float = 0.05
+    use_aerosol: bool = False  # CAMS haze/dust inputs; on only where the experiment shows gain
 
 
 class BacktestSettings(BaseModel):
@@ -105,7 +107,9 @@ class Settings(BaseModel):
                 raise KeyError(f"Unknown market {zone!r}; configured: {self.zones}")
             entry = MarketEntry(**self.market.model_dump(), weather=self.weather.points)
         s = self.model_copy(deep=True)
-        s.market = MarketSettings(**entry.model_dump(exclude={"weather"}))
+        s.market = MarketSettings(**entry.model_dump(exclude={"weather", "use_aerosol"}))
+        if entry.use_aerosol is not None:
+            s.model.use_aerosol = entry.use_aerosol
         s.weather = WeatherSettings(points=entry.weather)
         s.data.dir = f"{self.data.dir}/{zone}"
         s.data.reports_dir = f"{self.data.reports_dir}/{zone}"

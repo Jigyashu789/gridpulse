@@ -216,10 +216,11 @@ the full toolchain in the browser.
 
 ```
 src/gridpulse/
-  sources/        Energy-Charts and Open-Meteo clients, throttled HTTP session
+  sources/        Energy-Charts, Open-Meteo weather and CAMS aerosol clients, throttled HTTP session
   features.py     leakage-safe feature builder
   models/         quantile forecaster and naive baselines
   backtest.py     rolling-origin evaluation incl. decision value
+  experiments.py  A/B backtests of candidate inputs with bootstrap confidence intervals
   optimize.py     load scheduler, cost and CO₂ accounting
   monitoring.py   live scoring and drift checks
   risk.py         forecast-error scenarios and plan-cost calibration
@@ -238,6 +239,20 @@ api/assistant.js  serverless LLM tool-calling proxy (LLM_API_KEY, LLM_BASE_URL, 
 app/              Streamlit dashboard for local use
 .github/workflows CI and the scheduled data pipeline
 ```
+
+## Experiments
+
+New inputs are added only when an A/B backtest shows they help. `gridpulse experiment`
+backtests each market over 270 days with and without the candidate input (same days, same
+retraining), and judges the per-day error reduction with a 95% bootstrap interval, overall
+and on the days where the input should matter most. Inputs are switched on per market
+(`use_aerosol` in `config/settings.yaml`) only where the gain is significant.
+
+- **CAMS aerosols** (`src/gridpulse/sources/air_quality.py`): forecast aerosol optical depth
+  and Saharan dust at each market's solar points, plus a "dimmed sunlight" feature
+  (forecast irradiance × e^−AOD). Weather models largely ignore dust, so dusty days are
+  where day-ahead solar, and therefore price, forecasts miss. Results:
+  [reports/experiment_aerosol.md](reports/experiment_aerosol.md).
 
 ## Limitations
 
@@ -259,4 +274,11 @@ app/              Streamlit dashboard for local use
   prices for other bidding zones as private/internal use only, so they are not included.
 - Generation mix: Energy-Charts (Fraunhofer ISE).
 - Weather: [Open-Meteo](https://open-meteo.com), CC BY 4.0.
+- Aerosols (haze, Saharan dust): Copernicus Atmosphere Monitoring Service (CAMS) global
+  forecasts, CC BY 4.0, via the Open-Meteo air-quality API. Generated using Copernicus
+  Atmosphere Monitoring Service information; neither the European Commission nor ECMWF is
+  responsible for any use made of it.
+- Open-Meteo's data is CC BY 4.0, but its free API is for non-commercial use only. This
+  deployment is a non-commercial demo; a commercial deployment needs an Open-Meteo API
+  subscription or the underlying open data (ECMWF/DWD/CAMS, CC BY 4.0) fetched directly.
 - Code: MIT.
