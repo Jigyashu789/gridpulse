@@ -95,6 +95,18 @@ function leadForm() {
   });
 }
 
+/** JSON with a time limit and one retry, so a stalled connection cannot leave the page loading. */
+async function fetchJson(url, { timeoutMs = 8000, tries = 2 } = {}) {
+  for (let n = 1; ; n++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const r = await fetch(url, { signal: ctl.signal });
+      if (!r.ok) throw new Error(r.status);
+      return await r.json();
+    } catch (e) { if (n >= tries) throw e; } finally { clearTimeout(timer); }
+  }
+}
+
 async function main() {
   leadForm();
   let loading = 0;
@@ -117,9 +129,7 @@ async function main() {
       hero(d); proof(d);
     } catch (e) { console.warn("site data unavailable", e); }
     try {
-      const r = await fetch(`/data/${zone}/history.json`);
-      if (!r.ok) throw new Error(r.status);
-      const h = await r.json();
+      const h = await fetchJson(`/data/${zone}/history.json`);
       if (id !== loading) return;
       TZ = h.timezone || TZ; points = localPoints(h);
     } catch (e) { console.warn("price history unavailable", e); }
