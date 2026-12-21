@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-14T20:56:26.837681+00:00",
+  "generated_at": "2026-12-21T11:57:29.701845+00:00",
   "bidding_zone": "CH",
   "summary": {
     "days": 60,
     "hours": 1440,
-    "mae_model": 22.5673,
-    "rmse_model": 36.2319,
-    "mae_naive24": 26.4595,
-    "mae_snaive": 29.4909,
-    "coverage_p10_p90": 0.7896,
-    "pinball_p10": 4.4399,
-    "pinball_p90": 7.2591,
-    "mean_price": 255.3733,
-    "skill_vs_best_naive": 0.1471,
+    "mae_model": 23.4025,
+    "rmse_model": 36.6507,
+    "mae_naive24": 26.8161,
+    "mae_snaive": 29.6965,
+    "coverage_p10_p90": 0.8076,
+    "pinball_p10": 4.4009,
+    "pinball_p90": 7.4366,
+    "mean_price": 252.9742,
+    "skill_vs_best_naive": 0.1273,
     "decision": {
       "job": "4.0 MWh/day at <= 1.0 MW",
       "days": 60,
-      "saving_vs_routine_eur": 11759.022499999992,
-      "saving_vs_routine_pct": 18.402296691121887,
-      "savings_capture": 0.9337600585077892,
-      "savings_capture_naive": 0.8912277622954301
+      "saving_vs_routine_eur": 12054.597499999989,
+      "saving_vs_routine_pct": 18.94348551578385,
+      "savings_capture": 0.9370375991603302,
+      "savings_capture_naive": 0.9029338884491596
     }
   }
 }
