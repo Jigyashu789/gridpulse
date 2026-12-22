@@ -1,18 +1,18 @@
 {
-  "evaluated_at": "2026-12-22T02:08:24.248015+00:00",
+  "evaluated_at": "2026-12-22T20:07:53.709709+00:00",
   "live": {
     "status": "ok",
     "window_days": 7,
-    "hours": 188,
-    "mae": 48.477,
-    "coverage_p10_p90": 0.984,
-    "scored_total": 312,
-    "mae_naive": 82.177,
-    "skill_vs_naive": 0.41
+    "hours": 194,
+    "mae": 45.604,
+    "coverage_p10_p90": 0.948,
+    "scored_total": 336,
+    "mae_naive": 62.087,
+    "skill_vs_naive": 0.265
   },
   "drift": {
     "alert": false,
-    "ratio": 0.77,
-    "reason": "live MAE 48.5 vs backtest 63.0 EUR/MWh"
+    "ratio": 0.72,
+    "reason": "live MAE 45.6 vs backtest 63.0 EUR/MWh"
   }
 }
