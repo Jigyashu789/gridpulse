@@ -240,6 +240,21 @@ app/              Streamlit dashboard for local use
 .github/workflows CI and the scheduled data pipeline
 ```
 
+## GridPulse Feed (homes, installers, apps)
+
+The same forecasts as hourly price feeds for devices on dynamic tariffs, rebuilt by every
+pipeline run and served as static files (CORS enabled, no key):
+
+| File | Contents |
+|---|---|
+| `/feed/v1/<zone>.json` | `rates[]`: published day-ahead prices, then the forecast with P10/P90 (`type`: published or forecast), in EUR/kWh; `cheapest_windows[]` (1-4 h); `estimated` when the price source was down |
+| `/feed/v1/<zone>.evcc.json` | the same rates as `[{start, end, value}]`, the format evcc's custom tariff forecast reads |
+| `/feed/v1/index.json` | all markets and their feed URLs |
+
+Setup snippets for evcc and Home Assistant, a live preview and a savings calculator are on
+[/integrations](https://gridpulse-ev.vercel.app/integrations). Code: `src/gridpulse/feed.py`,
+`web/integrations-core.js`.
+
 ## Experiments
 
 New inputs are added only when an A/B backtest shows they help. `gridpulse experiment`
@@ -264,6 +279,11 @@ and on the days where the input should matter most. Inputs are switched on per m
 
 ## Limitations
 
+- Outages of the price source: forecasts continue from estimated recent prices (same hour
+  of the last known week) with a separate model that uses weather, calendar and the weekly
+  price level instead of hourly price lags, and are flagged as estimates. In a 50-day replay
+  (DE-LU, FR, PL) its error with 3 days of prices missing was 67 vs 51 EUR/MWh on normal days,
+  better than the main model on estimated prices (73).
 - Carbon intensity for the scheduler uses yesterday's same-hour value as a proxy; a dedicated
   intensity forecast would be more accurate.
 - Emission factors are production-based (no imports/exports accounting).

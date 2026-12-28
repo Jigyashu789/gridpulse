@@ -1,0 +1,40 @@
+/* GridPulse Feed page (on top of style.css + landing.css) */
+.feed-hero { align-items: start; }
+.live { padding: 18px; }
+.live-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pick select { margin-left: 6px; }
+.now-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; margin: 14px 0 10px; }
+.now-row .k { display: block; color: var(--muted, #8b98a8); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.now-row b { font-size: 22px; margin-right: 6px; }
+.now-row .u { color: var(--muted, #8b98a8); font-size: 13px; }
+.bars { display: flex; align-items: stretch; gap: 2px; height: 170px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.bar { position: relative; flex: 1; min-width: 3px; }
+.bar i { position: absolute; left: 0; right: 0; border-radius: 2px; }
+.bar .v { background: #5b8def; }
+.bar.fc .v { background: var(--amber); }
+.bar .band { background: rgba(245, 180, 60, .22); }
+.bar.best .v { background: #3ecf8e; }
+.bar.now { outline: 1px dashed #c8d2dd; outline-offset: 1px; }
+.legend { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
+.sw.pub { background: #5b8def; } .sw.fc { background: var(--amber); } .sw.best { background: #3ecf8e; }
+.warn { color: var(--amber); }
+.calc-grid > * { min-width: 0; }
+.calc-grid { display: grid; grid-template-columns: auto auto 1fr; gap: 16px; align-items: center; }
+.calc-grid label span { display: block; margin-top: 4px; }
+.calc-grid input { width: 80px; }
+.calc-out { font-size: 16px; margin: 0; }
+.setup { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.setup .card { padding: 18px; display: flex; flex-direction: column; min-width: 0; }
+.setup h3 { margin: 0 0 6px; }
+.setup pre { flex: 1; background: #0b1118; border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12.5px; line-height: 1.45; margin: 8px 0 10px; }
+.setup .copy { align-self: flex-start; }
+.foot { margin: 10px 0 40px; }
+@media (max-width: 900px) {
+  .setup { grid-template-columns: 1fr; }
+  .calc-grid { grid-template-columns: 1fr 1fr; }
+  .calc-out { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) { .now-row { grid-template-columns: 1fr; } }
+.calc-grid input { background: #0b1118; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.plan .price.small { font-size: 22px; }

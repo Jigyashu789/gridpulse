@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridPulse Feed — price forecasts for evcc, Home Assistant and your apps</title>
+<meta name="description" content="Free hourly electricity price forecasts for 15 European markets, ready for evcc, Home Assistant and any app. Charge your EV, run your heat pump and fill your battery in the cheapest hours.">
+<meta property="og:title" content="GridPulse Feed — price forecasts for smart charging">
+<meta property="og:description" content="Published day-ahead prices plus tomorrow's forecast with uncertainty, in one feed for evcc, Home Assistant and apps. 15 European markets.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="landing.css">
+<link rel="stylesheet" href="integrations.css">
+<script src="markets.js" defer></script>
+<script src="integrations-core.js" defer></script>
+<script src="integrations.js" defer></script>
+</head>
+<body>
+<nav class="wrap nav">
+  <a class="brand" href="/"><span class="bolt">⚡</span> GridPulse</a>
+  <span class="links"><a href="/">For fleets</a><a href="/dashboard">Dashboard</a><a href="#setup">Set up</a><a href="#plans">Plans</a><a class="btn sm" href="#access">API access</a></span>
+</nav>
+
+<header class="wrap hero feed-hero">
+  <div>
+    <p class="eyebrow">GridPulse Feed · for homes, installers &amp; apps</p>
+    <h1>Let your charger, heat pump and battery see tomorrow's prices.</h1>
+    <p class="lead">On a dynamic tariff you pay the market price hour by hour. GridPulse Feed gives your devices today's published prices plus our forecast for tomorrow, with an uncertainty range, so evcc, Home Assistant or your own app can pick the cheapest hours before the market has even published them.</p>
+    <div class="cta-row"><a class="btn" href="#setup">Set it up in 2 minutes</a><a class="btn ghost" href="#access">API for installers &amp; apps →</a></div>
+  </div>
+  <div class="card live">
+    <div class="live-h">
+      <label class="pick">Market <select id="market" aria-label="Market"></select></label>
+      <span class="fine" id="issued"></span>
+    </div>
+    <div class="now-row">
+      <div><span class="k">Now</span><b id="nowPrice">–</b><span class="u">€/kWh</span></div>
+      <div><span class="k">Cheapest 3 h ahead</span><b id="best3">–</b><span class="u" id="best3avg"></span></div>
+    </div>
+    <div class="bars" id="bars" role="img" aria-label="Hourly prices: published and forecast"></div>
+    <p class="fine legend"><span class="sw pub"></span>published <span class="sw fc"></span>forecast (P50, band P10–P90) <span class="sw best"></span>cheapest 3 h</p>
+    <p class="fine warn" id="estimate" hidden></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="section card calc">
+    <h2>What would waiting save you?</h2>
+    <div class="calc-grid">
+      <label>Energy to charge <span><input id="kwh" type="number" min="1" max="200" value="30"> kWh</span></label>
+      <label>Charger power <span><input id="kw" type="number" min="1" max="50" value="11"> kW</span></label>
+      <p id="calcOut" class="calc-out">–</p>
+    </div>
+    <p class="fine">Compares charging now with charging in the cheapest block of the same length from now on, at wholesale prices. Fixed per-kWh fees and taxes are the same in every hour, so they don't change which hours are cheapest.</p>
+  </section>
+
+  <section id="setup" class="section">
+    <h2>Set up</h2>
+    <div class="setup">
+      <article class="card">
+        <h3>evcc</h3>
+        <p class="fine">Smart EV charging. Add this to <code>evcc.yaml</code>; evcc then plans charging over published prices <em>and</em> tomorrow's forecast.</p>
+        <pre><code id="evcc"></code></pre>
+        <button class="btn ghost sm copy" data-copy="evcc">Copy</button>
+      </article>
+      <article class="card">
+        <h3>Home Assistant</h3>
+        <p class="fine">A sensor with the current price; the hourly <code>rates</code> and <code>cheapest_windows</code> are attributes for your automations (heat pump, battery, dishwasher).</p>
+        <pre><code id="ha"></code></pre>
+        <button class="btn ghost sm copy" data-copy="ha">Copy</button>
+      </article>
+      <article class="card">
+        <h3>Any app</h3>
+        <p class="fine">Plain JSON over HTTPS, no key needed, CORS enabled. Updated every afternoon after the forecast run.</p>
+        <pre><code id="curl"></code></pre>
+        <button class="btn ghost sm copy" data-copy="curl">Copy</button>
+        <p class="fine">Fields: <code>rates[]</code> (<code>start</code>, <code>end</code>, <code>value</code> €/kWh, <code>p10</code>, <code>p90</code>, <code>type</code> published|forecast), <code>cheapest_windows[]</code>, <code>estimated</code>. <a href="/feed/v1/index.json">All markets</a>.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="plans" class="section">
+    <h2>Plans</h2>
+    <div class="plans">
+      <div class="plan"><h3>Personal</h3><div class="price">€0</div><p class="fine">Your own home</p>
+        <ul><li>All 15 markets</li><li>Published prices + next-day forecast with P10–P90</li><li>evcc, Home Assistant &amp; JSON feeds</li><li>Attribution: CC BY 4.0</li></ul>
+        <a class="btn ghost" href="#setup">Set it up</a></div>
+      <div class="plan hot"><span class="badge">Early access</span><h3>Pro API</h3><div class="price small">On request</div><p class="fine">Installers, app builders, energy services</p>
+        <ul><li>Commercial use</li><li>Price history &amp; forecast archive for your own analysis</li><li>Per-customer schedules (EV, heat pump, battery) via API</li><li>Higher update frequency &amp; uptime commitment</li></ul>
+        <a class="btn" href="#access" data-plan="API">Request access</a></div>
+      <div class="plan"><h3>Partner</h3><div class="price">Custom</div><p class="fine">Utilities &amp; dynamic-tariff suppliers</p>
+        <ul><li>White-label forecast for your customers' app</li><li>Your tariff's fees and network charges built in</li><li>Additional bidding zones</li></ul>
+        <a class="btn ghost" href="#access" data-plan="Partner">Talk to us</a></div>
+    </div>
+  </section>
+
+  <section id="access" class="section card pilot">
+    <div>
+      <h2>API &amp; partner access</h2>
+      <p>Building an app, installing home energy systems or running a dynamic tariff? Tell us what you need and we'll set you up.</p>
+    </div>
+    <form id="leadForm">
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label>Name<input name="name" required maxlength="100"></label>
+      <label>Email<input name="email" type="email" required maxlength="160"></label>
+      <label>Company or project<input name="company" required maxlength="120"></label>
+      <label>Plan<select name="plan"><option>API</option><option>Partner</option><option>Personal</option></select></label>
+      <label>What will you use it for? <textarea name="message" rows="3" maxlength="2000" placeholder="e.g. 400 heat-pump customers in NL and DE"></textarea></label>
+      <button class="btn" type="submit">Request access</button>
+      <p class="fine" id="leadMsg"></p>
+    </form>
+  </section>
+
+  <p class="fine foot">Prices are wholesale day-ahead prices (Bundesnetzagentur | SMARD.de, Energy-Charts, CC BY 4.0); forecasts by GridPulse, CC BY 4.0. Forecasts are estimates, not guarantees. If the market data source is delayed, the feed says so (<code>estimated: true</code>).</p>
+</main>
+</body>
+</html>

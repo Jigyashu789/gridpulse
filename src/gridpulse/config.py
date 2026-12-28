@@ -41,6 +41,8 @@ class DataSettings(BaseModel):
     generation_backfill_days: int = 400
     reports_dir: str = "reports"
     web_dir: str = "web/data"
+    feed_dir: str = "web/feed/v1"  # GridPulse Feed (smart chargers, home automation, apps)
+    site_url: str = "https://gridpulse-ev.vercel.app"
     require_open_license: bool = True  # only publish markets whose prices are CC BY
 
 

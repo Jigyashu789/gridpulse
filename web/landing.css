@@ -85,3 +85,6 @@ form input:focus, form select:focus, form textarea:focus { outline: 2px solid va
 .eu-legend span:nth-child(2) { order: 0; } .eu-legend span:nth-child(4) { order: 2; }
 .eu-legend .sp { order: 3; flex: 0 0 4px; } .eu-legend span:last-child { order: 4; }
 .chart.mini { height: 110px; }
+.homes { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding: 24px; }
+.homes p:last-child { max-width: 70ch; color: #c8d2dd; }
+@media (max-width: 760px) { .homes { flex-direction: column; align-items: flex-start; } }

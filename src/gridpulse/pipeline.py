@@ -368,7 +368,23 @@ class Pipeline:
 
         hist = price_history(self.store.read("prices"), self.tz)
         (out / "history.json").write_text(json.dumps(hist, separators=(",", ":")))
+        if out_dir is None:
+            self.export_feed()
         return path
+
+    def export_feed(self) -> Path | None:
+        """GridPulse Feed files for this market (see gridpulse.feed)."""
+        from gridpulse.feed import build_feed, write_feed
+
+        fc_path = self.artifacts / "latest_forecast.json"
+        if not fc_path.exists():
+            return None
+        m = self.s.market
+        feed = build_feed(self.store.read("prices"), json.loads(fc_path.read_text()), self.tz,
+                          m.bidding_zone, m.name, self.s.data.site_url)
+        out = self.s.path(self.s.data.feed_dir)
+        write_feed(feed, out)
+        return out / f"{m.bidding_zone}.json"
 
 
 def render_backtest_md(p: dict) -> str:
@@ -443,6 +459,11 @@ def write_market_index(settings: Settings) -> Path:
                         cheapest_hour=pd.Timestamp(cheapest).tz_convert(ms.market.timezone)
                         .strftime("%H:%M"))
         items.append(item)
+    from gridpulse.feed import write_feed_index
+
+    write_feed_index(settings.path(settings.data.feed_dir),
+                     [{"zone": i["zone"], "name": i["name"]} for i in items],
+                     settings.data.site_url)
     path = web / "markets.json"
     path.write_text(json.dumps({"default": settings.default_market, "markets": items},
                                indent=2))

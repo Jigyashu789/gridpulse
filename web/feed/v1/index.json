@@ -1,0 +1,96 @@
+{
+ "version": "v1",
+ "markets": [
+  {
+   "zone": "DE-LU",
+   "name": "Germany\u2013Luxembourg",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/DE-LU.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/DE-LU.evcc.json"
+  },
+  {
+   "zone": "NL",
+   "name": "Netherlands",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/NL.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/NL.evcc.json"
+  },
+  {
+   "zone": "BE",
+   "name": "Belgium",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/BE.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/BE.evcc.json"
+  },
+  {
+   "zone": "AT",
+   "name": "Austria",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/AT.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/AT.evcc.json"
+  },
+  {
+   "zone": "FR",
+   "name": "France",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/FR.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/FR.evcc.json"
+  },
+  {
+   "zone": "CH",
+   "name": "Switzerland",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/CH.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/CH.evcc.json"
+  },
+  {
+   "zone": "CZ",
+   "name": "Czechia",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/CZ.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/CZ.evcc.json"
+  },
+  {
+   "zone": "DK1",
+   "name": "Denmark West (DK1)",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/DK1.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/DK1.evcc.json"
+  },
+  {
+   "zone": "DK2",
+   "name": "Denmark East (DK2)",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/DK2.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/DK2.evcc.json"
+  },
+  {
+   "zone": "HU",
+   "name": "Hungary",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/HU.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/HU.evcc.json"
+  },
+  {
+   "zone": "IT-North",
+   "name": "Italy North",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/IT-North.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/IT-North.evcc.json"
+  },
+  {
+   "zone": "NO2",
+   "name": "Norway South-West (NO2)",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/NO2.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/NO2.evcc.json"
+  },
+  {
+   "zone": "PL",
+   "name": "Poland",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/PL.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/PL.evcc.json"
+  },
+  {
+   "zone": "SE4",
+   "name": "Sweden South (SE4)",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/SE4.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/SE4.evcc.json"
+  },
+  {
+   "zone": "SI",
+   "name": "Slovenia",
+   "url": "https://gridpulse-ev.vercel.app/feed/v1/SI.json",
+   "evcc_url": "https://gridpulse-ev.vercel.app/feed/v1/SI.evcc.json"
+  }
+ ],
+ "license": "Published prices: Bundesnetzagentur | SMARD.de / Energy-Charts (Fraunhofer ISE), CC BY 4.0. Forecasts: GridPulse, CC BY 4.0."
+}

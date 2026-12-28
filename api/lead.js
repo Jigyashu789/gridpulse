@@ -2,7 +2,7 @@
 // them to a webhook (Discord, Slack or any JSON endpoint) set in LEAD_WEBHOOK_URL.
 // Nothing is stored here; no secrets are exposed to the browser.
 
-const LIMITS = { name: 100, email: 160, company: 120, vehicles: 10, plan: 20, message: 2000 };
+const LIMITS = { name: 100, email: 160, company: 120, vehicles: 10, plan: 20, source: 20, message: 2000 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 module.exports = async (req, res) => {
@@ -23,7 +23,7 @@ module.exports = async (req, res) => {
   if (!hook) return res.status(503).json({ error: "sign-ups are not open yet" });
 
   const text = [
-    "New GridPulse pilot request",
+    lead.source === "feed" ? "New GridPulse Feed / API request" : "New GridPulse pilot request",
     `Name: ${lead.name}`, `Email: ${lead.email}`, `Company: ${lead.company}`,
     `Vehicles: ${lead.vehicles || "-"}`, `Plan: ${lead.plan || "-"}`,
     lead.message ? `Message: ${lead.message}` : null,
