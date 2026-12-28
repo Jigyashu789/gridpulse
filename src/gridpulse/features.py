@@ -105,3 +105,40 @@ def market_day_index(day: pd.Timestamp | str, tz: str) -> pd.DatetimeIndex:
     start = start.normalize()
     end = start + pd.Timedelta(days=1)
     return pd.date_range(start, end, freq="1h", inclusive="left").tz_convert("UTC")
+
+
+def fill_price_gap(hourly: pd.DataFrame, before: pd.Timestamp) -> tuple[pd.DataFrame, int]:
+    """Estimate prices missing between the last published hour and `before` (the start of
+    the day being forecast), for when the price source is down. Each missing hour takes the
+    price of the same hour one week earlier (or one day earlier if that is missing too),
+    filled in time order so gaps longer than a week reuse estimates. The target day itself
+    is never filled. Returns the frame (a copy if changed) and the number of hours filled."""
+    if "price" not in hourly:
+        return hourly, 0
+    known = hourly["price"].dropna()
+    if known.empty:
+        return hourly, 0
+    gap = hourly.index[(hourly.index > known.index.max()) & (hourly.index < before)]
+    if not len(gap):
+        return hourly, 0
+    price = hourly["price"].copy()
+    week, day = pd.Timedelta(hours=168), pd.Timedelta(hours=24)
+    for t in gap:
+        value = price.get(t - week, np.nan)
+        if pd.isna(value):
+            value = price.get(t - day, np.nan)
+        price[t] = value
+    out = hourly.copy()
+    out["price"] = price
+    return out, int(price[gap].notna().sum())
+
+
+def outage_columns(cols: list[str]) -> list[str]:
+    """Inputs for the outage model: weather, calendar and other non-price inputs, plus the
+    trailing weekly price level and spread (which the forecaster normalises by). Without the
+    hourly price lags it is less sharp on normal days, but much less misled when recent
+    prices are missing and have to be estimated."""
+    from gridpulse.models.forecaster import LEVEL, SCALE
+
+    return [c for c in cols if not c.startswith("price_")] + [LEVEL, SCALE]
+

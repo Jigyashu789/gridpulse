@@ -20,7 +20,9 @@ function hero(d) {
   const iMin = p.indexOf(Math.min(...p)), iMax = p.indexOf(Math.max(...p));
   const when = window.GPMarkets.dayLabel(f.market_day, TZ);
   $("hWhen").textContent = when.text;
-  $("hDay").textContent = "· " + f.market_day + (when.stale ? " · today's update is delayed" : "");
+  const est = window.GPMarkets.estimateNote(f);
+  $("hDay").textContent = "· " + f.market_day + (when.stale ? " · today's update is delayed" : "")
+    + (est ? " · " + est : "");
   $("hCheap").textContent = `${hhmm(h[iMin].time)} · ${p[iMin].toFixed(0)} €/MWh`;
   $("hDear").textContent = `${hhmm(h[iMax].time)} · ${p[iMax].toFixed(0)} €/MWh`;
   $("hSpread").textContent = `${(p[iMax] - p[iMin]).toFixed(0)} €/MWh`;

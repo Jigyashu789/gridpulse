@@ -72,5 +72,13 @@ window.GPMarkets = (function () {
     return { text: "latest available", stale: true, diff };
   }
 
-  return { index, bind, site, dayLabel, remember: store.set };
+  /** Short note when a forecast was made while the price source was down. */
+  function estimateNote(f) {
+    const e = f && f.estimated;
+    if (!e) return "";
+    const days = Math.max(1, Math.round(e.missing_price_hours / 24));
+    return `estimate: market prices delayed ${days} day${days > 1 ? "s" : ""}, less accurate than usual`;
+  }
+
+  return { index, bind, site, dayLabel, estimateNote, remember: store.set };
 })();

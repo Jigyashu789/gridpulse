@@ -25,7 +25,14 @@ import pandas as pd
 from gridpulse.backtest import run_backtest
 from gridpulse.briefing import make_briefing
 from gridpulse.config import Settings, load_settings
-from gridpulse.features import build_features, complete_hourly, feature_columns, market_day_index
+from gridpulse.features import (
+    build_features,
+    complete_hourly,
+    feature_columns,
+    fill_price_gap,
+    market_day_index,
+    outage_columns,
+)
 from gridpulse.models.forecaster import PriceForecaster, seasonal_naive
 from gridpulse.monitoring import drift_check, live_metrics, score_forecast_log
 from gridpulse.optimize import Job, plan
@@ -50,6 +57,8 @@ class Pipeline:
         self.artifacts.mkdir(parents=True, exist_ok=True)
         self.reports.mkdir(parents=True, exist_ok=True)
         self.tz = settings.market.timezone
+        self.source_down = False  # set by the CLI once the price source is known to be down
+        self.source_errors: list[BaseException] = []
 
     # ----------------------------------------------------------------- data
     def _clients(self):
@@ -131,6 +140,17 @@ class Pipeline:
             logger.warning("generation ingest failed: %s", err)
         self.fetch_aerosol()
 
+    def ingest_without_prices(self) -> None:
+        """Outage mode: refresh the inputs that do not come from the price source."""
+        _, om = self._clients()
+        self.store.upsert("weather", om.forecast(past_days=7, forecast_days=3))
+        self.fetch_aerosol()
+
+    def degraded_day(self) -> pd.Timestamp:
+        """Tomorrow in the market's time zone, or later if prices are already out."""
+        tomorrow = pd.Timestamp.now(tz=self.tz).normalize().tz_localize(None) + pd.Timedelta(days=1)
+        return max(tomorrow, self.next_market_day())
+
     def hourly_frame(self, until: pd.Timestamp | None = None,
                      aerosol: bool | None = None) -> pd.DataFrame:
         prices = self.store.read("prices")
@@ -165,8 +185,21 @@ class Pipeline:
         if bt.exists() and model.card:
             model.card.backtest = json.loads(bt.read_text()).get("summary", {})
         model.save(self.artifacts / "model")
+        self.train_outage(train)
         logger.info("trained on %d rows (%s .. %s)", len(train), train.index.min(),
                     train.index.max())
+        return model
+
+    def train_outage(self, train: pd.DataFrame | None = None) -> PriceForecaster:
+        """Second model used only when recent prices are missing (price source down)."""
+        if train is None:
+            feats = build_features(self.hourly_frame(), self.tz, self.s.market.holidays)
+            cutoff = feats.index.max() - pd.Timedelta(days=self.s.model.train_days)
+            train = feats[(feats.index >= cutoff) & feats["price"].notna()]
+        model = PriceForecaster(self.s.model.quantiles, self.s.model.max_iter,
+                                self.s.model.learning_rate)
+        model.fit(train[outage_columns(feature_columns(train))], train["price"])
+        model.save(self.artifacts / "model_outage")
         return model
 
     def model_age_days(self) -> float | None:
@@ -189,13 +222,21 @@ class Pipeline:
             logger.info("%s: model inputs changed, retraining", self.s.market.bidding_zone)
         return changed
 
-    def forecast(self, job: Job | None = None) -> dict:
+    def forecast(self, job: Job | None = None, day: pd.Timestamp | None = None) -> dict:
         model = PriceForecaster.load(self.artifacts / "model")
-        day = self.next_market_day()
+        day = day if day is not None else self.next_market_day()
         idx = market_day_index(day, self.tz)
-        feats = build_features(self.hourly_frame(until=idx[-1]), self.tz,
-                               self.s.market.holidays)
+        hourly, estimated_hours = fill_price_gap(self.hourly_frame(until=idx[-1]), idx[0])
+        if estimated_hours:
+            logger.warning("%s: %d hours of prices estimated (source delayed)",
+                           self.s.market.bidding_zone, estimated_hours)
+        feats = build_features(hourly, self.tz, self.s.market.holidays)
         day_feats = feats.reindex(idx)
+        if estimated_hours:  # recent prices are guesses: use the model that does not rely on them
+            try:
+                model = PriceForecaster.load(self.artifacts / "model_outage")
+            except FileNotFoundError:
+                model = self.train_outage()
         fc = model.predict(day_feats[feature_columns(feats)])
         fc["naive"] = seasonal_naive(feats).reindex(idx)
         issued = pd.Timestamp.now(tz="UTC").floor("min")
@@ -227,6 +268,12 @@ class Pipeline:
                                  **result.summary()},
             "briefing": briefing,
             "model": model.card.trained_at if model.card else None,
+            "estimated": None if not estimated_hours else {
+                "missing_price_hours": estimated_hours,
+                "model": "outage (weather, calendar and weekly price level)",
+                "last_published": self.store.read("prices")["price"].dropna().index.max()
+                .isoformat(),
+            },
         }
         (self.artifacts / "latest_forecast.json").write_text(json.dumps(out, indent=2))
         logger.info("forecast for %s: mean %.1f EUR/MWh", out["market_day"], fc["p50"].mean())
@@ -279,20 +326,34 @@ class Pipeline:
         return aerosol_experiment(self)
 
     def daily(self, ingest: bool = True) -> dict:
+        degraded: str | None = None
         if ingest:
             if self.store.read("prices").empty:
                 logger.info("%s: no history yet, backfilling", self.s.market.bidding_zone)
                 self.backfill()
-            self.ingest()
+            if self.source_down:
+                degraded = "price source unavailable"
+            else:
+                try:
+                    self.ingest()
+                except Exception as err:
+                    if not is_source_outage(err):
+                        raise
+                    degraded = str(err)
+                    self.source_errors.append(err)
+            if degraded:
+                logger.warning("%s: price source down; forecasting from estimated recent "
+                               "prices", self.s.market.bidding_zone)
+                self.ingest_without_prices()
         age = self.model_age_days()
         if age is None or age > self.s.backtest.retrain_every_days or self.inputs_changed():
             self.train()
-        fc = self.forecast()
+        fc = self.forecast(day=self.degraded_day() if degraded else None)
         ev = self.evaluate()
-        if not (self.reports / "backtest.json").exists():  # first run for this market
+        if not degraded and not (self.reports / "backtest.json").exists():  # first run
             self.backtest()
         self.export_web()
-        return {"forecast_day": fc["market_day"], "monitoring": ev}
+        return {"forecast_day": fc["market_day"], "monitoring": ev, "degraded": degraded}
 
     def export_web(self, out_dir: Path | None = None) -> Path:
         """Bundle everything the static web dashboard needs into one JSON file."""
@@ -395,11 +456,16 @@ COMMANDS = ["backfill", "ingest", "train", "forecast", "evaluate", "backtest", "
 SOURCE_DOWN_AFTER = 2  # consecutive markets failing on a server error before we stop trying
 
 
+_OUTAGE_TEXT = re.compile(r"\b5\d\d from https?://|timed out|Max retries exceeded|"
+                          r"Connection (?:refused|reset|aborted)", re.IGNORECASE)
+
+
 def is_source_outage(err: BaseException | None) -> bool:
-    """True when an error (or its cause chain) is the data provider's server failing (HTTP 5xx)."""
+    """True when an error (or its cause chain) is the data provider failing: an HTTP 5xx,
+    a timeout or a dropped connection, as opposed to a bug or bad data on our side."""
     seen = 0
     while err is not None and seen < 10:
-        if re.search(r"\b5\d\d from https?://", str(err)):
+        if isinstance(err, (TimeoutError, ConnectionError)) or _OUTAGE_TEXT.search(str(err)):
             return True
         err, seen = err.__cause__ or err.__context__, seen + 1
     return False
@@ -430,11 +496,14 @@ def main(argv: list[str] | None = None) -> int:
     zones = settings.zones if args.market == "all" else [z.strip() for z in args.market.split(",")]
     failures: dict[str, str] = {}
     source_down = 0
+    degraded: list[str] = []
     for zone in zones:
-        if source_down >= SOURCE_DOWN_AFTER:
+        known_down = source_down >= SOURCE_DOWN_AFTER
+        if known_down and args.command != "daily":
             failures[zone] = "skipped: data source unavailable"
             continue
         pipe = Pipeline(settings.for_market(zone))
+        pipe.source_down = known_down  # daily still forecasts, from estimated prices
         try:
             if args.command == "export":
                 result = str(pipe.export_web())
@@ -450,7 +519,15 @@ def main(argv: list[str] | None = None) -> int:
                 logger.error("Data source looks down (%d markets in a row); skipping the rest. "
                              "The next scheduled run will retry.", source_down)
             continue
-        source_down = 0
+        if pipe.source_errors:  # daily caught an outage and forecast anyway
+            source_down += 1
+            if source_down == SOURCE_DOWN_AFTER:
+                logger.error("Price source looks down (%d markets in a row); remaining markets "
+                             "forecast from estimated prices without calling it.", source_down)
+        elif not known_down:
+            source_down = 0
+        if isinstance(result, dict) and result.get("degraded"):
+            degraded.append(zone)
         if isinstance(result, dict):
             print(zone, json.dumps(result, indent=2, default=str)[:3000])
     write_market_index(settings)
@@ -459,6 +536,8 @@ def main(argv: list[str] | None = None) -> int:
 
         root = settings.path(settings.data.reports_dir)
         (root / "experiment_aerosol.md").write_text(render_aerosol_report(root, zones))
+    if degraded:
+        print("ESTIMATED (price source down):", ", ".join(degraded))
     if failures:
         print("FAILED:", json.dumps(failures, indent=2))
     return 1 if len(failures) == len(zones) else 0

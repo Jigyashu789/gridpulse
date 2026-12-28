@@ -118,7 +118,8 @@ function renderHeader(d) {
   const when = window.GPMarkets.dayLabel(f.market_day, TZ);
   $("fcTitle").textContent = when.diff === 1 ? "Tomorrow's price forecast" : when.diff === 0 ? "Today's price forecast"
     : `Price forecast for ${f.market_day}${when.stale ? " (latest available)" : ""}`;
-  $("meta").textContent = `Forecast for market day ${f.market_day} · published ${new Date(f.issued_at).toUTCString().slice(5, 22)} UTC · times in ${TZ}`;
+  const est = window.GPMarkets.estimateNote(f);
+  $("meta").textContent = `Forecast for market day ${f.market_day} · published ${new Date(f.issued_at).toUTCString().slice(5, 22)} UTC · times in ${TZ}` + (est ? ` · ⚠ ${est}` : "");
   const p = f.hours.map((h) => h.p50);
   const mean = p.reduce((a, b) => a + b, 0) / p.length;
   const iMin = p.indexOf(Math.min(...p)), iMax = p.indexOf(Math.max(...p));
