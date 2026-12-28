@@ -33,3 +33,40 @@ test("summary: mean kWh per kWp by month and UTC hour, annual yield", () => {
   assert.equal(s.radiation_db, "PVGIS-SARAH3");
   assert.throws(() => P.summarize({ outputs: {} }));
 });
+
+function mockRes() {
+  const r = { code: 0, body: null, headers: {} };
+  r.status = (c) => { r.code = c; return r; };
+  r.json = (b) => { r.body = b; return r; };
+  r.setHeader = (k, v) => { r.headers[k.toLowerCase()] = v; };
+  return r;
+}
+
+test("handler: maintenance page from PVGIS becomes a clear 502", async () => {
+  const handler = createRequire(import.meta.url)("../../api/pvgis.js");
+  const orig = globalThis.fetch;
+  globalThis.fetch = async () => new Response("<!DOCTYPE html><html><head><title>Temporary unavailability of services - European Commission</title></head></html>", { status: 200 });
+  try {
+    const res = mockRes();
+    await handler({ method: "GET", query: { lat: "52.5", lon: "13.4" } }, res);
+    assert.equal(res.code, 502);
+    assert.match(res.body.detail, /Temporary unavailability/);
+  } finally { globalThis.fetch = orig; }
+});
+
+test("handler: good PVGIS data is summarised and cached", async () => {
+  const handler = createRequire(import.meta.url)("../../api/pvgis.js");
+  const orig = globalThis.fetch;
+  const hourly = [{ time: "20230615:1210", P: 700 }];
+  globalThis.fetch = async () => new Response(JSON.stringify({ outputs: { hourly } }), { status: 200 });
+  try {
+    const res = mockRes();
+    await handler({ method: "GET", query: { lat: "52.5", lon: "13.4" } }, res);
+    assert.equal(res.code, 200);
+    assert.equal(res.body.profile_kwh_per_kwp[5][12], 0.7);
+    assert.match(res.headers["cache-control"], /s-maxage=2592000/);
+    const bad = mockRes();
+    await handler({ method: "GET", query: { lat: "1", lon: "1" } }, bad);
+    assert.equal(bad.code, 400);
+  } finally { globalThis.fetch = orig; }
+});
