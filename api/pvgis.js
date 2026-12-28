@@ -14,13 +14,21 @@ module.exports = async (req, res) => {
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 25000);
-    const r = await fetch(buildUrl(params), { signal: ctrl.signal, headers: { accept: "application/json" } });
+    const r = await fetch(buildUrl(params), {
+      signal: ctrl.signal,
+      headers: { accept: "application/json", "user-agent": "GridPulse/1.0 (+https://gridpulse-ev.vercel.app/solar)" },
+    });
+    const text = await r.text();
     clearTimeout(timer);
     if (!r.ok) {
-      const text = (await r.text()).slice(0, 200);
-      return res.status(r.status === 400 ? 400 : 502).json({ error: `PVGIS ${r.status}: ${text}` });
+      return res.status(r.status === 400 ? 400 : 502).json({ error: `PVGIS ${r.status}: ${text.slice(0, 200)}` });
     }
-    const out = { ...summarize(await r.json()), params };
+    let payload;
+    try { payload = JSON.parse(text); } catch {
+      const title = (text.match(/<title>([^<]*)<\/title>/i) || [])[1];
+      throw new Error(`PVGIS sent a web page instead of data${title ? ` ("${title.trim().slice(0, 80)}")` : ""}`);
+    }
+    const out = { ...summarize(payload), params };
     res.setHeader("Cache-Control", "public, s-maxage=2592000, stale-while-revalidate=86400");
     return res.status(200).json(out);
   } catch (err) {
