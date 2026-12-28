@@ -79,9 +79,13 @@ service fleets that sit plugged in overnight and today charge the moment they ar
 - **Pilot pricing**: Starter (free dashboard and planner), Depot (€149 per depot per month:
   daily schedule by email and API, risk-averse planning, monthly savings report), Fleet
   (custom: CPMS/OCPP integration, multiple sites and bidding zones).
-- **Pilot sign-up** posts to a serverless function (`api/lead.js`) that validates the request,
-  drops bots via a honeypot and forwards it to a webhook (`LEAD_WEBHOOK_URL`, e.g. a Slack
-  or Discord channel). No customer data is stored in the repository.
+- **Requests** (fleet pilot, feed/API access, solar quotes) post to a serverless function
+  (`api/lead.js`) that validates them, drops bots via a honeypot and delivers each to a
+  webhook (`LEAD_WEBHOOK_URL`, e.g. a Slack or Discord channel) and/or as an issue in a
+  private repository (`LEADS_GITHUB_REPO` + a fine-grained `LEADS_GITHUB_TOKEN` limited to
+  that repo's issues). No customer data is stored in this repository.
+- **Legal pages**: `/privacy` and `/legal` read the operator's details from `web/legal.json`
+  and say so while they are missing.
 
 
 ## Why
