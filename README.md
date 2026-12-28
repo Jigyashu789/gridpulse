@@ -246,7 +246,7 @@ app/              Streamlit dashboard for local use
 
 - **Solar yield**: [PVGIS 5.3](https://joint-research-centre.ec.europa.eu/pvgis_en) (EU Joint
   Research Centre; free, no restrictions on use) hourly output of 1 kWp at the depot's
-  location, tilt and orientation, 2021–2023, reduced to mean kWh/kWp per month and UTC hour.
+  location, tilt and orientation (2023), reduced to mean kWh/kWp per month and UTC hour.
   PVGIS does not allow browser calls, so `api/pvgis.js` calls it server-side and the response
   is cached at the edge for 30 days.
 - **Aligned with prices**: PVGIS ends in 2023, so each day's yield is scaled by how sunny that

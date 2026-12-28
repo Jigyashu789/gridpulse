@@ -4,7 +4,7 @@
 "use strict";
 
 const BASE = "https://re.jrc.ec.europa.eu/api/v5_3/seriescalc";
-const YEARS = [2021, 2023]; // latest three years in PVGIS 5.3
+const YEARS = [2023, 2023]; // latest year in PVGIS 5.3 (one year keeps the response fast)
 
 function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 

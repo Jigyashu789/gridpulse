@@ -24,7 +24,8 @@ module.exports = async (req, res) => {
     res.setHeader("Cache-Control", "public, s-maxage=2592000, stale-while-revalidate=86400");
     return res.status(200).json(out);
   } catch (err) {
-    console.error("pvgis failed", err.message);
-    return res.status(502).json({ error: "solar data service unavailable, please try again" });
+    const detail = err.name === "AbortError" ? "timed out" : `${err.name}: ${err.message}${err.cause ? " (" + (err.cause.code || err.cause.message) + ")" : ""}`;
+    console.error("pvgis failed", detail);
+    return res.status(502).json({ error: "solar data service unavailable, please try again", detail });
   }
 };

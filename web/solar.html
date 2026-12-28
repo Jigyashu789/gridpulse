@@ -127,7 +127,7 @@
   <details class="section card assumptions">
     <summary>How the calculation works</summary>
     <ul>
-      <li><b>Solar yield</b>: PVGIS 5.3 (European Commission Joint Research Centre), hourly output of 1 kWp at your location, tilt and orientation, 14% system losses, averaged over 2021–2023 for each month and hour.</li>
+      <li><b>Solar yield</b>: PVGIS 5.3 (European Commission Joint Research Centre), hourly output of 1 kWp at your location, tilt and orientation, 14% system losses, for 2023, averaged for each month and hour.</li>
       <li><b>Weather and prices</b>: the last 365 days of day-ahead prices in your market. Each day's solar is scaled by how sunny that day was in the market compared with the month's average, so sunny days meet the low prices they actually had.</li>
       <li><b>Dispatch</b>: in the day, solar serves the building, then charges the battery, then the rest is sold. While the vans are plugged in, solar goes to the vans first, then the battery covers the most expensive hours and the grid the cheapest ones, within charger power.</li>
       <li><b>Baseline</b>: the same fleet already charging in its cheapest hours with no solar or battery, so the saving is only what the system adds.</li>
