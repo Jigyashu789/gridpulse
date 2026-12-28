@@ -30,7 +30,10 @@ async function solarProfile(cfg, hist) {
   try {
     const r = await fetch(`/api/pvgis?${q}`);
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || r.status);
+    if (!r.ok) {
+      const d = String(j.detail || "");
+      throw new Error(/unavailab/i.test(d) ? "the EU PVGIS service is temporarily down for maintenance" : (j.error || r.status));
+    }
     return j;
   } catch (err) {
     console.warn("PVGIS unavailable, using approximate profile:", err.message);
