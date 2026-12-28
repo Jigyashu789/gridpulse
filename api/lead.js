@@ -23,7 +23,8 @@ module.exports = async (req, res) => {
   if (!hook) return res.status(503).json({ error: "sign-ups are not open yet" });
 
   const text = [
-    lead.source === "feed" ? "New GridPulse Feed / API request" : "New GridPulse pilot request",
+    { feed: "New GridPulse Feed / API request", solar: "New GridPulse solar + battery lead" }[lead.source]
+      || "New GridPulse pilot request",
     `Name: ${lead.name}`, `Email: ${lead.email}`, `Company: ${lead.company}`,
     `Vehicles: ${lead.vehicles || "-"}`, `Plan: ${lead.plan || "-"}`,
     lead.message ? `Message: ${lead.message}` : null,

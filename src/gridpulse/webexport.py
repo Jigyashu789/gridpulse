@@ -102,16 +102,25 @@ def planning_horizon(prices: pd.DataFrame, fc: dict, tz: str) -> list[dict]:
     return rows
 
 
-def price_history(prices: pd.DataFrame, tz: str, days: int = 365) -> dict:
+def price_history(prices: pd.DataFrame, tz: str, days: int = 365,
+                  weather: pd.DataFrame | None = None) -> dict:
     """Hourly day-ahead prices for the last `days` complete local days, for replaying a
-    fleet over a year (capacity advisor). Stored as a start time plus a flat value list."""
+    fleet over a year (capacity and solar advisors). Stored as a start time plus flat value
+    lists. `solar` is the market's hourly solar radiation (W/m², mean of its solar points)
+    over the same hours, so on-site solar can be replayed against the prices of the same
+    sunny or cloudy days."""
     if prices.empty:
         return {}
     p = prices["price"].dropna()
     end = p.index.max()
     p = p[p.index > end - pd.Timedelta(days=days)].resample("1h").mean()
-    return {"start": p.index[0].isoformat(), "timezone": tz, "step_minutes": 60,
-            "price": [None if pd.isna(v) else round(float(v), 1) for v in p]}
+    out = {"start": p.index[0].isoformat(), "timezone": tz, "step_minutes": 60,
+           "price": [None if pd.isna(v) else round(float(v), 1) for v in p]}
+    if weather is not None and "solar_radiation" in weather:
+        sol = weather["solar_radiation"].reindex(p.index)
+        if sol.notna().mean() > 0.9:
+            out["solar"] = [None if pd.isna(v) else round(float(v)) for v in sol]
+    return out
 
 
 def price_drivers(weather: pd.DataFrame, fc: dict, lookback_days: int = 14) -> dict:

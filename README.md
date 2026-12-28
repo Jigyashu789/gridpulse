@@ -240,6 +240,28 @@ app/              Streamlit dashboard for local use
 .github/workflows CI and the scheduled data pipeline
 ```
 
+## Solar + Battery Advisor (depots, installers)
+
+[/solar](https://gridpulse-ev.vercel.app/solar) sizes rooftop PV and a battery for an EV depot.
+
+- **Solar yield**: [PVGIS 5.3](https://joint-research-centre.ec.europa.eu/pvgis_en) (EU Joint
+  Research Centre; free, no restrictions on use) hourly output of 1 kWp at the depot's
+  location, tilt and orientation, 2021–2023, reduced to mean kWh/kWp per month and UTC hour.
+  PVGIS does not allow browser calls, so `api/pvgis.js` calls it server-side and the response
+  is cached at the edge for 30 days.
+- **Aligned with prices**: PVGIS ends in 2023, so each day's yield is scaled by how sunny that
+  day was in the market (stored solar radiation, same days as the prices). Sunny days meet
+  the low prices they actually had, so solar is not overvalued.
+- **Replay** (`web/solar-core.js`): a year hour by hour. Daytime solar serves the building,
+  then the battery, then export; during the fleet session solar goes to the vans, the battery
+  into the most expensive hours and the grid into the cheapest, within charger power. The
+  baseline is the same fleet already charging in its cheapest hours.
+- **Sizing**: up to 20 PV/battery combinations, ranked by 20-year NPV (5% discount, 0.5%/yr
+  degradation, O&M); results feed an installer-quote request (`/api/lead`, source=solar).
+- Example (Berlin, 20 vans × 40 kWh, 150 kWh/day building, DE-LU prices to Dec 2026, default
+  costs): 100 kWp without battery pays back in ~7 years; batteries at €450/kWh lengthen the
+  payback because the fleet already charges in cheap night hours.
+
 ## GridPulse Feed (homes, installers, apps)
 
 The same forecasts as hourly price feeds for devices on dynamic tariffs, rebuilt by every
@@ -309,4 +331,5 @@ and on the days where the input should matter most. Inputs are switched on per m
 - Open-Meteo's data is CC BY 4.0, but its free API is for non-commercial use only. This
   deployment is a non-commercial demo; a commercial deployment needs an Open-Meteo API
   subscription or the underlying open data (ECMWF/DWD/CAMS, CC BY 4.0) fetched directly.
+- Solar yield: PVGIS © European Union, 2001–2026 (JRC); free, no restrictions on use.
 - Code: MIT.

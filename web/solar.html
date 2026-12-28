@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridPulse Solar + Battery Advisor — size rooftop solar and storage for an EV depot</title>
+<meta name="description" content="Should your EV depot add rooftop solar and a battery, and what size? A year replayed hour by hour at real market prices with EU PVGIS solar data, against the same fleet charging smartly without them.">
+<meta property="og:title" content="Solar + battery for EV depots: what size pays off?">
+<meta property="og:description" content="Free sizing for depot rooftop solar and batteries using EU JRC PVGIS data and a year of real hourly power prices.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="landing.css">
+<link rel="stylesheet" href="solar.css">
+<script src="markets.js" defer></script>
+<script src="solar-core.js" defer></script>
+<script src="solar.js" defer></script>
+</head>
+<body>
+<nav class="wrap nav">
+  <a class="brand" href="/"><span class="bolt">⚡</span> GridPulse</a>
+  <span class="links"><a href="/planner">Fleet planner</a><a href="/capacity">Capacity advisor</a><a href="/solar" aria-current="page">Solar + battery</a><a href="/dashboard">Dashboard</a><a href="/integrations">Feed &amp; API</a><a class="btn sm" href="#quote">Get quotes</a></span>
+</nav>
+
+<header class="wrap hero solar-hero">
+  <div>
+    <p class="eyebrow">Solar + Battery Advisor · for EV depots</p>
+    <h1>Your vans charge at night. Your roof makes power at noon. What's it worth?</h1>
+    <p class="lead">We replay a full year, hour by hour: your roof's solar yield from the EU's PVGIS database, the real day-ahead prices of your market on the same sunny and cloudy days, and your fleet charging in its cheapest hours. Then we try every size of panels and battery and show which one pays back.</p>
+  </div>
+</header>
+
+<main class="wrap solar-grid">
+  <form id="cfg" class="card inputs">
+    <h2>Your depot</h2>
+    <label>Market <select id="market" name="market" aria-label="Market"></select></label>
+    <div class="row2">
+      <label>Latitude <input name="lat" type="number" step="0.01" min="34" max="72" required></label>
+      <label>Longitude <input name="lon" type="number" step="0.01" min="-25" max="45" required></label>
+    </div>
+    <button type="button" class="linkish" id="locate">Use my location</button>
+
+    <h3>Roof</h3>
+    <div class="row2">
+      <label>Roof space <span class="u"><input name="roofKwp" type="number" min="5" max="5000" value="200"> kWp</span><small>≈ 1 kWp per 5–6 m² of flat roof</small></label>
+      <label>Facing <select name="aspect"><option value="0">South</option><option value="-45">South-east</option><option value="45">South-west</option><option value="-90">East</option><option value="90">West</option></select></label>
+    </div>
+    <label>Tilt <span class="u"><input name="angle" type="number" min="0" max="60" value="15"> °</span><small>Flat roofs with mounting frames: 10–15°</small></label>
+
+    <h3>Fleet &amp; site</h3>
+    <div class="row2">
+      <label>Vehicles <input name="vehicles" type="number" min="1" max="2000" value="20"></label>
+      <label>kWh per vehicle per day <input name="kwhPerVehicle" type="number" min="1" max="600" value="40"></label>
+    </div>
+    <div class="row2">
+      <label>Charger power <span class="u"><input name="chargerKw" type="number" min="1" max="400" value="11"> kW</span></label>
+      <label>Working days per week <input name="daysPerWeek" type="number" min="1" max="7" value="5"></label>
+    </div>
+    <div class="row2">
+      <label>Plug in at <span class="u"><input name="plugIn" type="number" min="0" max="23" value="18"> h</span></label>
+      <label>Leave at <span class="u"><input name="depart" type="number" min="0" max="23" value="6"> h</span></label>
+    </div>
+    <label>Building use (daytime) <span class="u"><input name="siteKwhPerDay" type="number" min="0" max="100000" value="150"> kWh/day</span><small>Offices, workshop, lighting between 7:00 and 18:00</small></label>
+
+    <details>
+      <summary>Prices &amp; costs</summary>
+      <label>Grid fees, levies &amp; tax on top of the market price <span class="u"><input name="feesPerKwh" type="number" step="0.005" min="0" max="1" value="0.14"> €/kWh</span><small>Every kWh you make yourself saves the market price plus these. Check your bill.</small></label>
+      <label>Surplus sold at <select name="exportMode"><option value="fixed">Fixed feed-in tariff</option><option value="market">Market price (direct marketing)</option></select></label>
+      <label>Feed-in tariff <span class="u"><input name="exportFixed" type="number" step="0.001" min="0" max="1" value="0.055"> €/kWh</span><small>Germany, 40–100 kWp, from Feb 2026: 5.5 ct</small></label>
+      <div class="row2">
+        <label>Solar, installed <span class="u"><input name="pvCostPerKwp" type="number" min="200" max="3000" value="950"> €/kWp</span></label>
+        <label>Battery, installed <span class="u"><input name="batteryCostPerKwh" type="number" min="50" max="2000" value="450"> €/kWh</span></label>
+      </div>
+      <label>Solar upkeep <span class="u"><input name="omPerKwpYear" type="number" min="0" max="100" value="15"> €/kWp/year</span></label>
+    </details>
+
+    <button class="btn" type="submit" id="run">Calculate</button>
+    <p class="fine" id="status"></p>
+  </form>
+
+  <section class="results" id="results" aria-live="polite">
+    <div class="card empty" id="empty"><p>Enter your depot and press <b>Calculate</b>. It takes a few seconds: we fetch your roof's solar yield from PVGIS and replay a year at real prices.</p></div>
+    <div id="out" hidden>
+      <div class="card best">
+        <p class="eyebrow" id="bestLabel">Best size for your depot</p>
+        <h2 id="bestTitle"></h2>
+        <div class="kpis">
+          <div><span class="k">Investment</span><b id="kCapex"></b></div>
+          <div><span class="k">Saving per year</span><b id="kSaving"></b></div>
+          <div><span class="k">Pays back in</span><b id="kPayback"></b></div>
+          <div><span class="k">Value over 20 years</span><b id="kNpv"></b></div>
+        </div>
+        <p class="fine" id="bestNote"></p>
+        <div class="flows" id="flows"></div>
+        <h3>Saving by month</h3>
+        <div class="mbars" id="months"></div>
+        <a class="btn" href="#quote" id="quoteBtn">Get installer quotes for this system</a>
+      </div>
+      <div class="card">
+        <h3>All sizes we tried</h3>
+        <p class="fine">Sorted by value over 20 years. Click a row to see its details.</p>
+        <div class="tablewrap"><table id="options"><thead><tr><th>Solar</th><th>Battery</th><th>Investment</th><th>Saving/yr</th><th>Payback</th><th>20-yr value</th><th>Solar used on site</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <p class="fine" id="source"></p>
+    </div>
+  </section>
+</main>
+
+<section class="wrap">
+  <div id="quote" class="section card pilot">
+    <div>
+      <h2>Get quotes from installers</h2>
+      <p>Send us this sizing and we'll pass it to vetted solar and storage installers near your depot. Free and without obligation for depots.</p>
+      <p class="fine">Installer or energy consultant? Choose "Installer partner" to receive qualified depot leads or to use this advisor under your own brand.</p>
+    </div>
+    <form id="leadForm">
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label>Name<input name="name" required maxlength="100"></label>
+      <label>Work email<input name="email" type="email" required maxlength="160"></label>
+      <label>Company<input name="company" required maxlength="120"></label>
+      <label>I am<select name="plan"><option value="Solar quote">A depot that wants quotes</option><option value="Installer">An installer partner</option></select></label>
+      <label>Details <textarea name="message" id="leadMessage" rows="5" maxlength="2000"></textarea></label>
+      <button class="btn" type="submit">Send</button>
+      <p class="fine" id="leadMsg"></p>
+    </form>
+  </div>
+
+  <details class="section card assumptions">
+    <summary>How the calculation works</summary>
+    <ul>
+      <li><b>Solar yield</b>: PVGIS 5.3 (European Commission Joint Research Centre), hourly output of 1 kWp at your location, tilt and orientation, 14% system losses, averaged over 2021–2023 for each month and hour.</li>
+      <li><b>Weather and prices</b>: the last 365 days of day-ahead prices in your market. Each day's solar is scaled by how sunny that day was in the market compared with the month's average, so sunny days meet the low prices they actually had.</li>
+      <li><b>Dispatch</b>: in the day, solar serves the building, then charges the battery, then the rest is sold. While the vans are plugged in, solar goes to the vans first, then the battery covers the most expensive hours and the grid the cheapest ones, within charger power.</li>
+      <li><b>Baseline</b>: the same fleet already charging in its cheapest hours with no solar or battery, so the saving is only what the system adds.</li>
+      <li><b>Conservative</b>: the battery is never charged from the grid and isn't used to cut peak demand charges; both could add value.</li>
+      <li><b>Money</b>: 20 years, 5% discount rate, 0.5% solar degradation per year, upkeep as entered. No subsidies, tax effects or financing. An estimate for comparing options, not an offer.</li>
+    </ul>
+  </details>
+</section>
+</body>
+</html>

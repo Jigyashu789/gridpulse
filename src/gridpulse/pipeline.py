@@ -366,7 +366,8 @@ class Pipeline:
         path.write_text(json.dumps(payload, separators=(",", ":"), default=str))
         from gridpulse.webexport import price_history
 
-        hist = price_history(self.store.read("prices"), self.tz)
+        hist = price_history(self.store.read("prices"), self.tz,
+                             weather=self.store.read("weather"))
         (out / "history.json").write_text(json.dumps(hist, separators=(",", ":")))
         if out_dir is None:
             self.export_feed()

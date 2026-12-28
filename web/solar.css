@@ -1,0 +1,45 @@
+/* Solar + Battery Advisor (on top of style.css + landing.css) */
+.solar-hero { grid-template-columns: 1fr; }
+.solar-hero h1 { max-width: 22ch; }
+.solar-grid { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 20px; align-items: start; margin-bottom: 30px; }
+.solar-grid > * { min-width: 0; }
+.inputs { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.inputs h2 { margin: 0 0 4px; font-size: 20px; }
+.inputs h3 { margin: 10px 0 0; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted, #8b98a8); }
+.inputs label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.inputs small { color: var(--muted, #8b98a8); font-size: 12px; }
+.inputs input, .inputs select { background: #0b1118; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: inherit; width: 100%; box-sizing: border-box; }
+.inputs .u { display: flex; align-items: center; gap: 6px; }
+.inputs .u input { flex: 1; }
+.inputs details { border-top: 1px solid var(--line); padding-top: 8px; }
+.inputs details label { margin-top: 8px; }
+.inputs summary { cursor: pointer; font-weight: 600; }
+.linkish { background: none; border: 0; color: var(--amber); padding: 0; cursor: pointer; font: inherit; font-size: 13px; text-align: left; }
+.results .card { padding: 20px; margin-bottom: 16px; }
+.empty p { margin: 0; color: #c8d2dd; }
+.best h2 { margin: 0 0 12px; font-size: 26px; }
+.kpis, .flows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 10px 0; }
+.kpis .k, .flows .k { display: block; color: var(--muted, #8b98a8); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.kpis b { font-size: 22px; }
+.flows b { font-size: 15px; font-weight: 600; }
+.flows { border-top: 1px solid var(--line); padding-top: 12px; }
+.mbars { display: flex; gap: 6px; align-items: flex-end; height: 120px; margin: 8px 0 18px; }
+.mb { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.mb i { display: block; width: 100%; background: #3ecf8e; border-radius: 3px 3px 0 0; }
+.mb i.neg { background: #e5675e; }
+.mb span { font-size: 11px; color: var(--muted, #8b98a8); margin-top: 4px; }
+.tablewrap { overflow-x: auto; }
+#options { width: 100%; border-collapse: collapse; font-size: 14px; }
+#options th, #options td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#options th:first-child, #options td:first-child, #options th:nth-child(2), #options td:nth-child(2) { text-align: left; }
+#options tbody tr { cursor: pointer; }
+#options tbody tr:hover { background: rgba(255, 255, 255, .03); }
+#options tr.on { background: rgba(245, 180, 60, .10); }
+#options .neg { color: #e5675e; }
+.assumptions { padding: 20px; }
+.assumptions summary { cursor: pointer; font-weight: 600; font-size: 18px; }
+.assumptions li { margin: 8px 0; color: #c8d2dd; }
+@media (max-width: 900px) {
+  .solar-grid { grid-template-columns: 1fr; }
+  .kpis, .flows { grid-template-columns: 1fr 1fr; }
+}

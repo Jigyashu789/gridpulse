@@ -28,5 +28,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/pvgis.js": {
+      "maxDuration": 30
+    }
+  }
 }
