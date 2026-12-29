@@ -12,10 +12,10 @@
       "timezone": "Europe/Berlin",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 67.0,
-      "min_p50": 51.1,
-      "max_p50": 100.4,
-      "cheapest_hour": "13:00"
+      "avg_p50": 39.3,
+      "min_p50": -41.8,
+      "max_p50": 97.8,
+      "cheapest_hour": "05:00"
     },
     {
       "zone": "NL",
@@ -28,10 +28,10 @@
       "timezone": "Europe/Amsterdam",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 86.5,
-      "min_p50": 25.1,
-      "max_p50": 156.6,
-      "cheapest_hour": "05:00"
+      "avg_p50": 65.7,
+      "min_p50": -8.5,
+      "max_p50": 133.0,
+      "cheapest_hour": "03:00"
     },
     {
       "zone": "BE",
@@ -44,10 +44,10 @@
       "timezone": "Europe/Brussels",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 79.4,
-      "min_p50": 25.0,
-      "max_p50": 132.7,
-      "cheapest_hour": "23:00"
+      "avg_p50": 73.2,
+      "min_p50": 2.1,
+      "max_p50": 134.8,
+      "cheapest_hour": "05:00"
     },
     {
       "zone": "AT",
@@ -60,10 +60,10 @@
       "timezone": "Europe/Vienna",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 95.3,
-      "min_p50": 75.1,
-      "max_p50": 121.0,
-      "cheapest_hour": "04:00"
+      "avg_p50": 73.9,
+      "min_p50": 46.9,
+      "max_p50": 95.4,
+      "cheapest_hour": "03:00"
     },
     {
       "zone": "FR",
@@ -76,9 +76,9 @@
       "timezone": "Europe/Paris",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 83.6,
-      "min_p50": 55.7,
-      "max_p50": 106.6,
+      "avg_p50": 38.7,
+      "min_p50": 6.3,
+      "max_p50": 88.7,
       "cheapest_hour": "23:00"
     },
     {
@@ -92,10 +92,10 @@
       "timezone": "Europe/Zurich",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 87.1,
-      "min_p50": 65.8,
-      "max_p50": 104.5,
-      "cheapest_hour": "01:00"
+      "avg_p50": 87.7,
+      "min_p50": 69.4,
+      "max_p50": 105.8,
+      "cheapest_hour": "12:00"
     },
     {
       "zone": "CZ",
@@ -108,10 +108,10 @@
       "timezone": "Europe/Prague",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 101.8,
-      "min_p50": 68.4,
-      "max_p50": 127.6,
-      "cheapest_hour": "23:00"
+      "avg_p50": 67.6,
+      "min_p50": 23.2,
+      "max_p50": 106.2,
+      "cheapest_hour": "05:00"
     },
     {
       "zone": "DK1",
@@ -124,10 +124,10 @@
       "timezone": "Europe/Copenhagen",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 84.2,
-      "min_p50": 40.0,
-      "max_p50": 132.0,
-      "cheapest_hour": "09:00"
+      "avg_p50": 93.4,
+      "min_p50": 52.0,
+      "max_p50": 137.6,
+      "cheapest_hour": "13:00"
     },
     {
       "zone": "DK2",
@@ -140,10 +140,10 @@
       "timezone": "Europe/Copenhagen",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 65.4,
-      "min_p50": 24.5,
-      "max_p50": 94.5,
-      "cheapest_hour": "12:00"
+      "avg_p50": 58.2,
+      "min_p50": -3.2,
+      "max_p50": 94.4,
+      "cheapest_hour": "04:00"
     },
     {
       "zone": "HU",
@@ -156,9 +156,9 @@
       "timezone": "Europe/Budapest",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 116.0,
-      "min_p50": 75.1,
-      "max_p50": 171.0,
+      "avg_p50": 115.3,
+      "min_p50": 75.7,
+      "max_p50": 168.5,
       "cheapest_hour": "05:00"
     },
     {
@@ -172,9 +172,9 @@
       "timezone": "Europe/Rome",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 178.1,
-      "min_p50": 161.8,
-      "max_p50": 194.9,
+      "avg_p50": 177.8,
+      "min_p50": 161.6,
+      "max_p50": 194.5,
       "cheapest_hour": "03:00"
     },
     {
@@ -188,9 +188,9 @@
       "timezone": "Europe/Oslo",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 135.9,
-      "min_p50": 120.3,
-      "max_p50": 148.5,
+      "avg_p50": 136.6,
+      "min_p50": 120.7,
+      "max_p50": 151.8,
       "cheapest_hour": "04:00"
     },
     {
@@ -204,10 +204,10 @@
       "timezone": "Europe/Warsaw",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 95.5,
-      "min_p50": 69.2,
-      "max_p50": 117.3,
-      "cheapest_hour": "23:00"
+      "avg_p50": 93.4,
+      "min_p50": 65.6,
+      "max_p50": 118.5,
+      "cheapest_hour": "00:00"
     },
     {
       "zone": "SE4",
@@ -220,10 +220,10 @@
       "timezone": "Europe/Stockholm",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 104.2,
-      "min_p50": 69.2,
-      "max_p50": 136.7,
-      "cheapest_hour": "23:00"
+      "avg_p50": 96.4,
+      "min_p50": 30.8,
+      "max_p50": 142.1,
+      "cheapest_hour": "03:00"
     },
     {
       "zone": "SI",
@@ -236,10 +236,10 @@
       "timezone": "Europe/Ljubljana",
       "available": true,
       "market_day": "2026-12-30",
-      "avg_p50": 103.6,
-      "min_p50": 77.6,
-      "max_p50": 136.9,
-      "cheapest_hour": "04:00"
+      "avg_p50": 103.3,
+      "min_p50": 78.2,
+      "max_p50": 136.3,
+      "cheapest_hour": "03:00"
     }
   ]
 }
