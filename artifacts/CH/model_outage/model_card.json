@@ -1,0 +1,46 @@
+{
+  "trained_at": "2026-12-30T01:23:05+00:00",
+  "n_train": 8688,
+  "train_start": "2026-01-01 23:00:00+00:00",
+  "train_end": "2026-12-29 22:00:00+00:00",
+  "features": [
+    "hour",
+    "dow",
+    "month",
+    "is_weekend",
+    "is_holiday",
+    "is_offday",
+    "doy_sin",
+    "doy_cos",
+    "wind_speed_100m",
+    "wind_power_index",
+    "solar_radiation",
+    "temperature",
+    "heating_degree",
+    "cloud_cover",
+    "load_lag_48",
+    "wind_onshore_lag_48",
+    "solar_lag_48",
+    "carbon_intensity_lag_48",
+    "renewable_share_calc_lag_48",
+    "aod",
+    "dust",
+    "solar_dimmed",
+    "renewable_proxy",
+    "price_mean_168",
+    "price_std_168"
+  ],
+  "quantiles": [
+    0.1,
+    0.5,
+    0.9
+  ],
+  "params": {
+    "max_iter": 400,
+    "learning_rate": 0.05,
+    "random_state": 42,
+    "normalize": true,
+    "conformal_q_hat": 1.2478
+  },
+  "backtest": {}
+}
